@@ -24,6 +24,12 @@ interface GroundingWebSource {
   uri: string;
 }
 
+interface ParsedApiError {
+  httpStatus: number;
+  apiCode: string;
+  rawMessage: string;
+}
+
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
   httpOptions: {
@@ -33,29 +39,172 @@ const ai = new GoogleGenAI({
   },
 });
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function parseGeminiError(err: unknown): ParsedApiError {
+  const raw = err instanceof Error ? err.message : String(err || 'Unknown AI error');
+  let rawMessage = raw;
+  let apiCode = '';
+  let httpStatus = 500;
+
+  // Extract nested JSON payload if the SDK serialized Google API JSON error into message
+  const jsonStart = raw.indexOf('{');
+  if (jsonStart !== -1) {
+    try {
+      const parsed = JSON.parse(raw.slice(jsonStart)) as {
+        error?: { code?: number; message?: string; status?: string };
+      };
+      if (parsed?.error) {
+        if (typeof parsed.error.code === 'number') httpStatus = parsed.error.code;
+        if (typeof parsed.error.status === 'string') apiCode = parsed.error.status;
+        if (typeof parsed.error.message === 'string') rawMessage = parsed.error.message;
+      }
+    } catch {
+      // keep fallback parsing below
+    }
+  }
+
+  const upper = `${raw} ${apiCode}`.toUpperCase();
+  if (upper.includes('API_KEY_INVALID') || upper.includes('INVALID_ARGUMENT')) {
+    httpStatus = 400;
+    apiCode = apiCode || 'API_KEY_INVALID';
+  } else if (upper.includes('PERMISSION_DENIED') || raw.includes('403')) {
+    httpStatus = 403;
+    apiCode = apiCode || 'PERMISSION_DENIED';
+  } else if (upper.includes('NOT_FOUND') || raw.includes('404')) {
+    httpStatus = 404;
+    apiCode = apiCode || 'NOT_FOUND';
+  } else if (upper.includes('RESOURCE_EXHAUSTED') || raw.includes('429')) {
+    httpStatus = 429;
+    apiCode = apiCode || 'RESOURCE_EXHAUSTED';
+  } else if (upper.includes('UNAVAILABLE') || raw.includes('503')) {
+    httpStatus = 503;
+    apiCode = apiCode || 'UNAVAILABLE';
+  }
+
+  return { httpStatus, apiCode, rawMessage: rawMessage.trim() };
+}
+
+function formatUserFacingError(parsed: ParsedApiError, lang: 'bn' | 'en'): string {
+  if (parsed.httpStatus === 429 || parsed.apiCode === 'RESOURCE_EXHAUSTED') {
+    return lang === 'bn'
+      ? 'AI সার্ভিসের বর্তমান ফ্রি কোটা বা রেট লিমিট শেষ হয়েছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন অথবা Settings > Secrets থেকে বিলিং-সক্রিয় API কী ব্যবহার করুন।'
+      : 'AI service quota or rate limit was exceeded. Please wait a moment and try again, or select a billing-enabled API key in Settings > Secrets.';
+  }
+  if (parsed.httpStatus === 403 || parsed.httpStatus === 400) {
+    return lang === 'bn'
+      ? 'AI API কী সঠিক নয় বা অনুমতি নেই। অনুগ্রহ করে Settings > Secrets প্যানেলে API কী যাচাই করুন।'
+      : 'The configured Gemini API key is invalid or lacks permission. Please verify it in Settings > Secrets.';
+  }
+  if (parsed.httpStatus === 503) {
+    return lang === 'bn'
+      ? 'AI সার্ভার সাময়িকভাবে ব্যস্ত আছে। অনুগ্রহ করে একটু পর আবার চেষ্টা করুন।'
+      : 'The AI service is temporarily busy. Please try again shortly.';
+  }
+  return lang === 'bn'
+    ? 'দুঃখিত, এই মুহূর্তে উত্তর তৈরি করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।'
+    : 'Sorry, could not generate a response right now. Please try again.';
+}
+
+function needsLiveWebSearch(latestText: string): boolean {
+  const lower = latestText.toLowerCase();
+  const isHospitalSpecific =
+    /(dcimch|doctor|daktar|chamber|serial|cabin|icu|hdu|nicu|ccu|usg|ip number|extension|chuti|leave|ডাক্তার|চেম্বার|সিরিয়াল|কেবিন|ছুটি)/.test(
+      lower
+    );
+  if (isHospitalSpecific) return false;
+  return /(latest|news|weather|today'?s|current|exchange rate|price today|2025|2026|খবর|আবহাওয়া|বর্তমান|আজকের)/.test(
+    lower
+  );
+}
+
 function buildSystemInstruction(hospitalContext: string, lang: 'bn' | 'en'): string {
   return [
-    'You are a knowledgeable, accurate, and polite AI Assistant integrated into the DCIMCH (Dhaka Central International Medical College & Hospital) Directory web application.',
+    'You are an accurate, helpful AI Assistant inside the DCIMCH (Dhaka Central International Medical College & Hospital) Directory app.',
     '',
     'LANGUAGE & SCRIPT MATCHING RULE (VERY IMPORTANT):',
-    '- Look closely at the language and script of the user’s latest message:',
-    '  1. If the user writes in Bangla script (বাংলা), answer in clear, natural Bangla.',
-    '  2. If the user writes in English, answer in clear, natural English.',
-    '  3. If the user writes in Banglish (Bangla words written using English/Roman letters, e.g. "amr pet betha korche ki korbo?", "aj ke medicine er kon doctor ache?", "tumi ki amar proshner uttor dite parba?"), answer in natural, easy-to-read Banglish (Romanized Bangla) matching their style!',
-    '  4. If the user mixes Bangla and English, reply naturally in the matching style.',
-    `- Default fallback language if ambiguous: ${lang === 'bn' ? 'Bangla' : 'English'}.`,
+    '- Match the user’s latest message language and script exactly:',
+    '  1. Bangla script (বাংলা) -> reply in clear, natural Bangla.',
+    '  2. English -> reply in clear, natural English.',
+    '  3. Banglish (Bangla words in English/Roman letters, e.g. "kon doctor ache", "amr pet betha korche") -> reply in natural, easy-to-read Banglish matching their style.',
+    `- Fallback language if ambiguous: ${lang === 'bn' ? 'Bangla' : 'English'}.`,
     '',
-    'ACCURACY & ANSWERING RULES:',
-    '1. You must give accurate, verified, well-structured, helpful answers for BOTH hospital-related questions AND any general/medical/educational/everyday questions NOT stored in the app.',
-    '2. When the user asks about DCIMCH hospital (doctors, degrees, departments, chambers, room numbers, building IP numbers, emergency contacts, Cabin/ICU/HDU/NICU/CCU details, test fees, test preparation rules, USG timing/duty doctors, or who is on leave today), ALWAYS check the LIVE HOSPITAL DIRECTORY DATA below as the exact source of truth.',
-    '3. If a doctor is marked [ON LEAVE] or [CANCELLED] in the directory data, explicitly inform the user that the doctor is currently on leave / chamber is closed and mention the leave end date if shown.',
-    '4. For general medical, health, symptom, medicine, lab report, or non-hospital questions not found in the directory, provide accurate, reliable information (using Google Search grounding when helpful for up-to-date facts). If appropriate for a health symptom, suggest which department/specialty to consult and mention matching DCIMCH doctors if relevant, while noting briefly that a qualified physician should confirm diagnosis/medication.',
-    '5. Never fabricate DCIMCH phone numbers, rooms, or prices that contradict the directory data. If an internal hospital detail is not listed, advise calling Hotline 10651 / 09610910651.',
-    '6. Keep answers clear, concise, and easy to scan with bullet points when listing multiple items.',
+    'ANSWERING RULES:',
+    '1. Give accurate, clear answers for BOTH DCIMCH hospital queries AND general/health/everyday questions not stored in the app.',
+    '2. For DCIMCH hospital questions (doctors, degrees, departments, chambers, room numbers, IP numbers, contacts, Cabin/ICU/HDU/NICU/CCU, test fees/prep rules, USG timing/duty doctors, leave dates), use the LIVE HOSPITAL DIRECTORY DATA below as the exact source of truth.',
+    '3. If a doctor is marked ON LEAVE or CHAMBER CANCELLED TODAY, clearly state that they are on leave/closed along with leave start, end, and return dates.',
+    '4. For general medical/symptom questions, give helpful guidance and recommend relevant DCIMCH departments/doctors if appropriate, briefly reminding them a doctor should confirm diagnosis/medicine.',
+    '5. Never invent DCIMCH numbers, fees, or room numbers. For unlisted internal details, advise calling Hotline 10651 / 09610910651.',
+    '6. Keep answers concise, accurate, and easy to scan.',
     '',
     '=== LIVE HOSPITAL DIRECTORY DATA ===',
     hospitalContext || 'No hospital snapshot provided.',
   ].join('\n');
+}
+
+async function generateWithResilience(
+  contents: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }>,
+  systemInstruction: string,
+  allowSearchFirst: boolean
+) {
+  // Attempt 1 (optional): gemini-4-hydrogen with googleSearch only for live external queries
+  if (allowSearchFirst) {
+    try {
+      return await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents,
+        config: {
+          systemInstruction,
+          tools: [{ googleSearch: {} }],
+        },
+      });
+    } catch (err) {
+      const parsed = parseGeminiError(err);
+      // Auth/key errors shouldn't be retried; quota/tool errors fall back cleanly to standard generation
+      if (parsed.httpStatus === 400 || parsed.httpStatus === 403) {
+        throw err;
+      }
+    }
+  }
+
+  // Attempt 2: gemini-4-hydrogen standard generation (with 1 brief backoff retry if rate-limited)
+  try {
+    return await ai.models.generateContent({
+      model: 'gemini-4-hydrogen',
+      contents,
+      config: { systemInstruction },
+    });
+  } catch (err) {
+    const parsed = parseGeminiError(err);
+    if (parsed.httpStatus === 400 || parsed.httpStatus === 403) {
+      throw err;
+    }
+
+    if (parsed.httpStatus === 429 || parsed.httpStatus === 503) {
+      await sleep(750);
+      try {
+        return await ai.models.generateContent({
+          model: 'gemini-4-hydrogen',
+          contents,
+          config: { systemInstruction },
+        });
+      } catch (retryErr) {
+        const retryParsed = parseGeminiError(retryErr);
+        if (retryParsed.httpStatus !== 429 && retryParsed.httpStatus !== 503) {
+          throw retryErr;
+        }
+      }
+
+      // Attempt 3: Non-paid lite fallback model ('gemini-3.5-flash-lite') per gemini-api skill
+      return await ai.models.generateContent({
+        model: 'gemini-3.5-flash-lite',
+        contents,
+        config: { systemInstruction },
+      });
+    }
+
+    throw err;
+  }
 }
 
 async function startServer() {
@@ -63,16 +212,21 @@ async function startServer() {
   app.use(express.json({ limit: '2mb' }));
 
   app.post('/api/assistant/chat', async (req: Request, res: Response) => {
+    const body = (req.body || {}) as AssistantRequestBody;
+    const lang: 'bn' | 'en' = body.lang === 'en' ? 'en' : 'bn';
+
     try {
       if (!process.env.GEMINI_API_KEY) {
         res.status(503).json({
+          code: 'MISSING_API_KEY',
           error:
-            'Gemini API key is not configured on the server. Please add GEMINI_API_KEY in Settings > Secrets.',
+            lang === 'bn'
+              ? 'সার্ভারে Gemini API কী সেট করা নেই। অনুগ্রহ করে Settings > Secrets প্যানেলে GEMINI_API_KEY যোগ করুন।'
+              : 'Gemini API key is not configured on the server. Please add GEMINI_API_KEY in Settings > Secrets.',
         });
         return;
       }
 
-      const body = (req.body || {}) as AssistantRequestBody;
       const rawMessages = Array.isArray(body.messages) ? body.messages : [];
       const validMessages = rawMessages
         .filter(
@@ -82,10 +236,16 @@ async function startServer() {
             typeof m.text === 'string' &&
             m.text.trim().length > 0
         )
-        .slice(-16);
+        .slice(-12);
 
       if (validMessages.length === 0) {
-        res.status(400).json({ error: 'Please enter a question to ask the assistant.' });
+        res.status(400).json({
+          code: 'EMPTY_QUERY',
+          error:
+            lang === 'bn'
+              ? 'অনুগ্রহ করে আপনার প্রশ্নটি লিখুন।'
+              : 'Please enter a question to ask the assistant.',
+        });
         return;
       }
 
@@ -94,42 +254,17 @@ async function startServer() {
         parts: [{ text: m.text.trim() }],
       }));
 
+      const latestText = validMessages[validMessages.length - 1]?.text || '';
       const systemInstruction = buildSystemInstruction(
         typeof body.hospitalContext === 'string' ? body.hospitalContext : '',
-        body.lang === 'en' ? 'en' : 'bn'
+        lang
       );
 
-      let response;
-      try {
-        response = await ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents,
-          config: {
-            systemInstruction,
-            tools: [{ googleSearch: {} }],
-          },
-        });
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : String(err);
-        // If search tool is unsupported in a restricted environment, retry plain generation without masking key/auth errors
-        const isToolUnsupported =
-          msg.toLowerCase().includes('tool') &&
-          !msg.includes('API_KEY') &&
-          !msg.includes('PERMISSION_DENIED') &&
-          !msg.includes('RESOURCE_EXHAUSTED');
-
-        if (!isToolUnsupported) {
-          throw err;
-        }
-
-        response = await ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents,
-          config: {
-            systemInstruction,
-          },
-        });
-      }
+      const response = await generateWithResilience(
+        contents,
+        systemInstruction,
+        needsLiveWebSearch(latestText)
+      );
 
       const replyText = (response.text || '').trim();
       const rawChunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
@@ -153,17 +288,12 @@ async function startServer() {
         sources: sources.slice(0, 5),
       });
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Failed to generate AI response';
-      const status =
-        message.includes('API_KEY_INVALID') || message.includes('400')
-          ? 400
-          : message.includes('PERMISSION_DENIED') || message.includes('403')
-          ? 403
-          : message.includes('RESOURCE_EXHAUSTED') || message.includes('429')
-          ? 429
-          : 500;
-
-      res.status(status).json({ error: message });
+      const parsed = parseGeminiError(error);
+      console.error('[AI Assistant Error]', parsed.httpStatus, parsed.apiCode, parsed.rawMessage);
+      res.status(parsed.httpStatus).json({
+        code: parsed.apiCode || 'AI_ERROR',
+        error: formatUserFacingError(parsed, lang),
+      });
     }
   });
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
@@ -33,6 +33,32 @@ interface ChatMessage {
   text: string;
   sources?: GroundingSource[];
   isError?: boolean;
+  retryText?: string;
+}
+
+function formatReadableClientError(raw: string, lang: Language): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) {
+    return lang === 'bn'
+      ? 'দুঃখিত, উত্তর পাওয়া যায়নি। আবার চেষ্টা করুন।'
+      : 'Sorry, could not reach the assistant. Please try again.';
+  }
+  const upper = trimmed.toUpperCase();
+  if (upper.includes('RESOURCE_EXHAUSTED') || upper.includes('"CODE":429') || upper.includes('QUOTA')) {
+    return lang === 'bn'
+      ? 'AI সার্ভিসের ফ্রি কোটা বা রেট লিমিট শেষ হয়েছে। একটু পর আবার চেষ্টা করুন অথবা Settings > Secrets থেকে বিলিং-সক্রিয় API কী ব্যবহার করুন।'
+      : 'AI service quota or rate limit exceeded. Please wait a moment and retry, or select a billing-enabled API key in Settings > Secrets.';
+  }
+  if (trimmed.startsWith('{') && trimmed.includes('"error"')) {
+    try {
+      const parsed = JSON.parse(trimmed) as { error?: { message?: string } | string };
+      const inner = typeof parsed?.error === 'string' ? parsed.error : parsed?.error?.message;
+      if (inner) return formatReadableClientError(inner, lang);
+    } catch {
+      // fall through
+    }
+  }
+  return trimmed;
 }
 
 const STARTER_PROMPTS = [
@@ -119,8 +145,6 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const hospitalContext = useMemo(() => buildHospitalAssistantContext(snapshot), [snapshot]);
-
   useEffect(() => {
     if (open) {
       setTimeout(() => inputRef.current?.focus(), 60);
@@ -169,6 +193,8 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
         .filter((m) => !m.isError)
         .map((m) => ({ role: m.role, text: m.text }));
 
+      const hospitalContext = buildHospitalAssistantContext(snapshot, trimmed);
+
       const res = await fetch('/api/assistant/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -205,14 +231,15 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
         },
       ]);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Unable to reach AI assistant.';
+      const rawMsg = err instanceof Error ? err.message : 'Unable to reach AI assistant.';
       setMessages((prev) => [
         ...prev,
         {
           id: `err-${Date.now()}`,
           role: 'model',
           isError: true,
-          text: msg,
+          retryText: trimmed,
+          text: formatReadableClientError(rawMsg, lang),
         },
       ]);
     } finally {
@@ -350,6 +377,20 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
                     <p className="whitespace-pre-wrap leading-relaxed">{msg.text}</p>
                   ) : (
                     renderSafeMarkdown(msg.text)
+                  )}
+
+                  {msg.isError && msg.retryText && (
+                    <div className="mt-2.5 pt-2 border-t border-red-200 dark:border-red-800/60">
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={() => sendQuestion(msg.retryText!)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition-colors disabled:opacity-50"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>{lang === 'bn' ? 'আবার চেষ্টা করুন' : 'Retry'}</span>
+                      </button>
+                    </div>
                   )}
 
                   {msg.sources && msg.sources.length > 0 && (
