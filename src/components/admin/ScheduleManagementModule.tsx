@@ -632,13 +632,30 @@ export const ScheduleManagementModule: React.FC<ScheduleManagementModuleProps> =
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800">
             {snapshot.doctorLeaves.map((lv) => {
               const doc = snapshot.doctors.find((d) => d.id === lv.doctorId);
+              const todayStr = getTodayIsoDate();
+              const isActiveNow = lv.startDate <= todayStr && (lv.endDate || lv.startDate) >= todayStr;
               return (
-                <div key={lv.id} className="p-4 flex items-center justify-between gap-3">
+                <div
+                  key={lv.id}
+                  className={`p-4 flex items-center justify-between gap-3 ${
+                    isActiveNow ? 'bg-red-50/70 dark:bg-red-950/25' : ''
+                  }`}
+                >
                   <div>
-                    <div className="text-sm font-bold text-[#0B2545] dark:text-white">
+                    <div
+                      className={`text-sm font-bold ${
+                        isActiveNow ? 'text-red-900 dark:text-red-200' : 'text-[#0B2545] dark:text-white'
+                      }`}
+                    >
                       {doc ? (lang === 'bn' ? doc.nameBn : doc.nameEn) : lv.doctorId}
                     </div>
-                    <div className="text-xs text-amber-700 dark:text-amber-400 font-mono-tabular mt-0.5">
+                    <div
+                      className={`text-xs font-mono-tabular mt-0.5 ${
+                        isActiveNow
+                          ? 'text-red-700 dark:text-red-400 font-semibold'
+                          : 'text-slate-600 dark:text-slate-400'
+                      }`}
+                    >
                       {lv.startDate} → {lv.endDate} · {lang === 'bn' ? lv.reasonBn : lv.reasonEn}
                     </div>
                   </div>

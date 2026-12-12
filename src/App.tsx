@@ -152,7 +152,7 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#F6F8FA] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
       {/* Clean 3-Zone Top Bar */}
       <header className="sticky top-0 z-30 h-14 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4 sm:gap-8">
@@ -160,7 +160,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveView('HOME')}
-            className="flex items-center gap-2.5 text-base sm:text-lg font-bold tracking-tight text-[#0F294A] dark:text-white whitespace-nowrap shrink-0"
+            className="flex items-center gap-2.5 text-base sm:text-lg font-bold tracking-tight text-[#0B2545] dark:text-white whitespace-nowrap shrink-0"
           >
             <img
               src={HOSPITAL_LOGO_IMAGE}
@@ -179,8 +179,8 @@ export default function App() {
                 onClick={() => setActiveView(link.key)}
                 className={`whitespace-nowrap shrink-0 py-1 transition-colors ${
                   activeView === link.key
-                    ? 'text-[#0F294A] dark:text-teal-400 font-bold underline underline-offset-8 decoration-2'
-                    : 'hover:text-[#0F294A] dark:hover:text-white'
+                    ? 'text-[#0B2545] dark:text-teal-400 font-bold underline underline-offset-8 decoration-2'
+                    : 'hover:text-[#0B2545] dark:hover:text-white'
                 }`}
               >
                 {link.label}
@@ -194,7 +194,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setActiveView(activeView === 'ADMIN' ? 'HOME' : 'ADMIN')}
-                className="min-h-[38px] px-4 py-1.5 rounded-lg bg-[#0F294A] hover:bg-[#173966] dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+                className="min-h-[38px] px-4 py-1.5 rounded-lg bg-[#0B2545] hover:bg-[#153660] dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
               >
                 {activeView === 'ADMIN' ? t(lang, 'navHome') : t(lang, 'navAdmin')}
               </button>
@@ -225,7 +225,6 @@ export default function App() {
             lang={lang}
             onSearchNavigate={handleSearchNavigate}
             onSelectDoctor={openDoctorProfile}
-            onOpenInfo={() => setActiveView('INFO')}
           />
         )}
 

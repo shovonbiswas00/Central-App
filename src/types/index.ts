@@ -79,6 +79,8 @@ export interface Doctor {
   sameDaySerialAvailable: boolean;
   walkInSerialAvailable?: boolean;
   isActive: boolean;
+  treatedConditionsBn?: string;
+  treatedConditionsEn?: string;
   notesBn: string;
   notesEn: string;
 }
@@ -173,6 +175,39 @@ export interface HospitalTestPrice {
   price: string;
   roomInfoBn: string;
   roomInfoEn: string;
+  prepRulesBn?: string;
+  prepRulesEn?: string;
+}
+
+export interface HospitalUnitInfo {
+  id: string;
+  unitCode: string; // e.g., ICU, HDU, NICU, CCU, CABIN, WARD, EMERGENCY, OT, DIALYSIS
+  titleBn: string;
+  titleEn: string;
+  buildingId: string;
+  floorLabelBn: string;
+  floorLabelEn: string;
+  ipNumber: string;
+  phone: string;
+  visitingHoursBn: string;
+  visitingHoursEn: string;
+  detailsBn: string;
+  detailsEn: string;
+}
+
+export interface UsgScheduleEntry {
+  id: string;
+  shiftLabelBn: string;
+  shiftLabelEn: string;
+  daysBn: string;
+  daysEn: string;
+  timeWindow: string;
+  doctorNameBn: string;
+  doctorNameEn: string;
+  locationBn: string;
+  locationEn: string;
+  notesBn: string;
+  notesEn: string;
 }
 
 export interface DatabaseSnapshot {
@@ -191,6 +226,8 @@ export interface DatabaseSnapshot {
   hospitalFacilities?: HospitalFacilityInfo[];
   hospitalExtensions?: HospitalExtensionInfo[];
   hospitalTestPrices?: HospitalTestPrice[];
+  hospitalUnits?: HospitalUnitInfo[];
+  usgSchedules?: UsgScheduleEntry[];
   activityLogs: ActivityLog[];
 }
 
@@ -218,4 +255,6 @@ export interface DoctorDateAvailability {
   slots: ResolvedChamberSlot[];
   reasonBn?: string;
   reasonEn?: string;
+  leaveStartDate?: string;
+  leaveEndDate?: string;
 }

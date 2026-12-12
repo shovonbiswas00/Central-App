@@ -1,5 +1,5 @@
 import React from 'react';
-import { Phone, Clock, MapPin, CalendarCheck, CalendarX, AlertTriangle } from 'lucide-react';
+import { Phone, Clock, MapPin, CalendarCheck, CalendarX } from 'lucide-react';
 import {
   Building,
   Department,
@@ -9,7 +9,7 @@ import {
   Specialist,
   WeeklySchedule,
 } from '../types';
-import { DAY_NAMES, formatTime12h, localizeNumber, t } from '../i18n/translations';
+import { DAY_NAMES, formatDateReadable, formatTime12h, localizeNumber, t } from '../i18n/translations';
 import { formatDayRange, groupWeeklySchedules } from '../utils/scheduleEngine';
 import { DoctorAvatar } from './DoctorAvatar';
 
@@ -39,6 +39,11 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
   const specName = specialist ? (lang === 'bn' ? specialist.titleBn : specialist.titleEn) : '';
   const bldName = building ? (lang === 'bn' ? building.nameBn : building.nameEn) : '';
 
+  const isOnLeaveOrClosed =
+    !doctor.isActive ||
+    availability.source === 'LEAVE' ||
+    availability.source === 'CANCELLED_OVERRIDE';
+
   const groupedWeekly = weeklySchedules
     ? groupWeeklySchedules(weeklySchedules.filter((ws) => ws.doctorId === doctor.id && ws.isActive))
     : [];
@@ -62,15 +67,20 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
     }
     if (availability.source === 'LEAVE') {
       return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
-          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-          <span>{t(lang, 'statusOnLeave')}</span>
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-red-700 dark:text-red-400">
+          <CalendarX className="w-3.5 h-3.5 shrink-0" />
+          <span>
+            {t(lang, 'statusOnLeave')}
+            {availability.leaveEndDate
+              ? ` (${lang === 'bn' ? 'পর্যন্ত: ' : 'Until: '}${formatDateReadable(availability.leaveEndDate, lang)})`
+              : ''}
+          </span>
         </span>
       );
     }
     if (availability.source === 'CANCELLED_OVERRIDE') {
       return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700 dark:text-red-400">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-red-700 dark:text-red-400">
           <CalendarX className="w-3.5 h-3.5 shrink-0" />
           <span>{t(lang, 'statusCancelled')}</span>
         </span>
@@ -85,7 +95,13 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
   };
 
   return (
-    <article className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-3.5 hover:border-teal-600/50 dark:hover:border-teal-500/60 transition-colors">
+    <article
+      className={`rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-3.5 transition-colors border ${
+        isOnLeaveOrClosed
+          ? 'bg-red-50/80 dark:bg-red-950/30 border-red-400 dark:border-red-700/80 hover:border-red-500 dark:hover:border-red-600'
+          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-teal-600/50 dark:hover:border-teal-500/60'
+      }`}
+    >
       <div
         role="button"
         tabIndex={0}
@@ -102,13 +118,19 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
           <DoctorAvatar doctor={doctor} size="md" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-              <span className="font-mono-tabular font-semibold text-[#0F294A] dark:text-teal-300">
+              <span
+                className={`font-mono-tabular font-semibold ${
+                  isOnLeaveOrClosed
+                    ? 'text-red-700 dark:text-red-400'
+                    : 'text-[#0B2545] dark:text-teal-300'
+                }`}
+              >
                 {doctor.doctorCode}
               </span>
               {deptName && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="truncate">{deptName}</span>
+                  <span className="truncate font-medium">{deptName}</span>
                 </>
               )}
               {doctor.shiftLabel && (
@@ -120,7 +142,13 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
                 </>
               )}
             </div>
-            <h3 className="mt-0.5 text-base font-bold text-[#0F294A] dark:text-white leading-snug">
+            <h3
+              className={`mt-0.5 text-base font-bold leading-snug ${
+                isOnLeaveOrClosed
+                  ? 'text-red-900 dark:text-red-200'
+                  : 'text-[#0B2545] dark:text-white'
+              }`}
+            >
               {name}
             </h3>
             {specName && (
@@ -131,10 +159,26 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
             <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400 line-clamp-1">
               {doctor.degrees}
             </p>
+            {(doctor.treatedConditionsBn || doctor.treatedConditionsEn) && (
+              <p className="mt-1.5 text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2 leading-snug">
+                <span className="font-semibold text-[#0B2545] dark:text-teal-400">
+                  {lang === 'bn' ? 'রোগ ও চিকিৎসা: ' : 'Treats: '}
+                </span>
+                {lang === 'bn'
+                  ? doctor.treatedConditionsBn || doctor.treatedConditionsEn
+                  : doctor.treatedConditionsEn || doctor.treatedConditionsBn}
+              </p>
+            )}
           </div>
         </div>
 
-        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5 text-xs text-slate-600 dark:text-slate-400">
+        <div
+          className={`pt-3 border-t space-y-1.5 text-xs text-slate-600 dark:text-slate-400 ${
+            isOnLeaveOrClosed
+              ? 'border-red-200 dark:border-red-900/60'
+              : 'border-slate-100 dark:border-slate-800'
+          }`}
+        >
           <div className="flex items-center justify-between gap-2">
             {renderStatusLine()}
             {!doctor.isActive && (
@@ -158,7 +202,13 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
           ) : (
             <>
               {(availability.reasonBn || availability.reasonEn) && (
-                <p className="text-xs text-amber-800 dark:text-amber-300 line-clamp-2">
+                <p
+                  className={`text-xs font-medium line-clamp-2 ${
+                    isOnLeaveOrClosed
+                      ? 'text-red-700 dark:text-red-300'
+                      : 'text-amber-800 dark:text-amber-300'
+                  }`}
+                >
                   {lang === 'bn' ? availability.reasonBn : availability.reasonEn}
                 </p>
               )}

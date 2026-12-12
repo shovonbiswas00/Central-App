@@ -79,6 +79,8 @@ const emptyDoctor = (snapshot: DatabaseSnapshot): Omit<Doctor, 'id'> => {
     sameDaySerialAvailable: true,
     walkInSerialAvailable: true,
     isActive: true,
+    treatedConditionsBn: '',
+    treatedConditionsEn: '',
     notesBn: '',
     notesEn: '',
   };
@@ -175,7 +177,9 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
         doc.nameBn,
         doc.nameEn,
         doc.serialPhone,
-        doc.roomNumber,
+        doc.degrees,
+        doc.treatedConditionsBn || '',
+        doc.treatedConditionsEn || '',
         dept?.nameBn || '',
         dept?.nameEn || '',
       ]
@@ -655,9 +659,25 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
                 const upcomingLeaves = snapshot.doctorLeaves
                   .filter((l) => l.doctorId === doc.id && l.endDate >= today)
                   .sort((a, b) => a.startDate.localeCompare(b.startDate));
+                const isOnLeaveToday = upcomingLeaves.some(
+                  (lv) => lv.startDate <= today && lv.endDate >= today
+                );
                 return (
-                  <tr key={doc.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td className="py-3 px-4 font-mono-tabular text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <tr
+                    key={doc.id}
+                    className={
+                      isOnLeaveToday || !doc.isActive
+                        ? 'bg-red-50/75 dark:bg-red-950/25 hover:bg-red-50 dark:hover:bg-red-950/35'
+                        : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                    }
+                  >
+                    <td
+                      className={`py-3 px-4 font-mono-tabular text-xs font-semibold ${
+                        isOnLeaveToday || !doc.isActive
+                          ? 'text-red-700 dark:text-red-400'
+                          : 'text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
                       {doc.doctorCode}
                     </td>
                     <td className="py-3 px-4">
@@ -668,7 +688,13 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
                       >
                         <DoctorAvatar doctor={doc} size="sm" />
                         <div>
-                          <div className="font-bold text-[#0A2447] dark:text-white">
+                          <div
+                            className={`font-bold ${
+                              isOnLeaveToday || !doc.isActive
+                                ? 'text-red-900 dark:text-red-200'
+                                : 'text-[#0A2447] dark:text-white'
+                            }`}
+                          >
                             {lang === 'bn' ? doc.nameBn : doc.nameEn}
                           </div>
                           <div className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">{doc.degrees}</div>
@@ -696,16 +722,26 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
                     </td>
                     <td className="py-3 px-4 text-xs">
                       {upcomingLeaves.length > 0 ? (
-                        <div className="space-y-1 text-amber-700 dark:text-amber-300 font-mono-tabular">
-                          {upcomingLeaves.slice(0, 2).map((lv) => (
-                            <div key={lv.id}>
-                              {lv.startDate === lv.endDate
-                                ? lv.startDate
-                                : `${lv.startDate} → ${lv.endDate}`}
-                            </div>
-                          ))}
+                        <div className="space-y-1 font-mono-tabular">
+                          {upcomingLeaves.slice(0, 2).map((lv) => {
+                            const activeNow = lv.startDate <= today && lv.endDate >= today;
+                            return (
+                              <div
+                                key={lv.id}
+                                className={
+                                  activeNow
+                                    ? 'text-red-700 dark:text-red-400 font-bold'
+                                    : 'text-amber-700 dark:text-amber-300'
+                                }
+                              >
+                                {lv.startDate === lv.endDate
+                                  ? lv.startDate
+                                  : `${lv.startDate} → ${lv.endDate}`}
+                              </div>
+                            );
+                          })}
                           {upcomingLeaves.length > 2 && (
-                            <div className="text-[11px] font-sans">
+                            <div className="text-[11px] font-sans text-slate-500">
                               +{upcomingLeaves.length - 2} {lang === 'bn' ? 'টি আরও' : 'more'}
                             </div>
                           )}
@@ -723,7 +759,11 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
                           type="button"
                           onClick={() => openQuickOffDates(doc)}
                           title={t(lang, 'manageOffDates')}
-                          className="min-h-[38px] px-2.5 rounded-lg border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/50 flex items-center gap-1 text-xs font-semibold whitespace-nowrap"
+                          className={`min-h-[38px] px-2.5 rounded-lg border flex items-center gap-1 text-xs font-semibold whitespace-nowrap ${
+                            isOnLeaveToday
+                              ? 'border-red-400 dark:border-red-700 text-red-700 dark:text-red-300 bg-red-100/70 dark:bg-red-950/60 hover:bg-red-100'
+                              : 'border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/50'
+                          }`}
                         >
                           <CalendarOff className="w-3.5 h-3.5" />
                           <span className="hidden xl:inline">{t(lang, 'offDatesLabel')}</span>
@@ -1159,6 +1199,37 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
                     onChange={(e) => setForm({ ...form, designationEn: e.target.value })}
                     className="w-full min-h-[42px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
                   />
+                </div>
+
+                <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">
+                      {lang === 'bn'
+                        ? 'যেসব রোগের চিকিৎসা করেন (বাংলা, কমা দিয়ে লিখুন)'
+                        : 'Conditions Treated (Bangla, comma-separated)'}
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={form.treatedConditionsBn || ''}
+                      onChange={(e) => setForm({ ...form, treatedConditionsBn: e.target.value })}
+                      placeholder={lang === 'bn' ? 'যেমন: বুক ব্যথা, উচ্চ রক্তচাপ, ডায়াবেটিস' : 'e.g. বুক ব্যথা, উচ্চ রক্তচাপ'}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">
+                      {lang === 'bn'
+                        ? 'যেসব রোগের চিকিৎসা করেন (ইংরেজি, কমা দিয়ে লিখুন)'
+                        : 'Conditions Treated (English, comma-separated)'}
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={form.treatedConditionsEn || ''}
+                      onChange={(e) => setForm({ ...form, treatedConditionsEn: e.target.value })}
+                      placeholder="e.g. Chest Pain, Hypertension, Diabetes"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs"
+                    />
+                  </div>
                 </div>
 
                 <div>

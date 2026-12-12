@@ -25,6 +25,8 @@ export interface RawDoctorEntry {
   room: string;
   lift: string;
   serialPhone?: string;
+  treatedConditionsBn?: string;
+  treatedConditionsEn?: string;
   notesEn?: string;
   notesBn?: string;
   slots: RawScheduleSlot[];
@@ -38,34 +40,34 @@ export const REAL_BUILDINGS: Building[] = [
 ];
 
 export const REAL_DEPARTMENTS: Department[] = [
-  { id: 'dept-card', code: 'CARD', nameBn: 'কার্ডিওলজি (হৃদরোগ)', nameEn: 'Cardiology', descriptionBn: 'হৃদরোগ ও ডায়াবেটোলজি চিকিৎসা', descriptionEn: 'Cardiology & Diabetology' },
-  { id: 'dept-derm', code: 'DERM', nameBn: 'চর্ম ও যৌন রোগ (Dermatology)', nameEn: 'Skin & Dermatology', descriptionBn: 'চর্ম, এলার্জি, লেজার ও যৌন রোগ', descriptionEn: 'Skin, Venereal, Laser & Allergy' },
-  { id: 'dept-endo', code: 'ENDO', nameBn: 'এন্ডোক্রাইনোলজি ও ডায়াবেটোলজি', nameEn: 'Endocrinology & Diabetology', descriptionBn: 'ডায়াবেটিস, থাইরয়েড ও হরমোন', descriptionEn: 'Diabetes, Thyroid & Hormone' },
-  { id: 'dept-ent', code: 'ENT', nameBn: 'নাক, কান ও গলা (ENT)', nameEn: 'ENT (Head & Neck Surgery)', descriptionBn: 'নাক, কান, গলা ও হেড-নেক সার্জারি', descriptionEn: 'ENT & Head-Neck Surgery' },
-  { id: 'dept-hpb', code: 'HPB', nameBn: 'হেপাটোবিলিয়ারি ও প্যানক্রিয়াটিক সার্জারি', nameEn: 'Hepatobiliary & Pancreatic Surgery', descriptionBn: 'লিভার, পিত্তথলি ও অগ্ন্যাশয় সার্জারি', descriptionEn: 'General & Hepatobiliary Surgery' },
-  { id: 'dept-gast', code: 'GAST', nameBn: 'গ্যাস্ট্রোএন্টারোলজি ও হেপাটোলজি', nameEn: 'Gastroenterology & Hepatology', descriptionBn: 'পাকস্থলী, লিভার ও পরিপাকতন্ত্র', descriptionEn: 'Gastrointestinal & Liver Diseases' },
-  { id: 'dept-gyn', code: 'GYN', nameBn: 'গাইনি ও প্রসূতি (Gynecology)', nameEn: 'Gynecology', descriptionBn: 'প্রসূতি, স্ত্রীরোগ, ইনফার্টিলিটি ও ল্যাপারোস্কপি', descriptionEn: 'Obs, Gynae, Infertility & Oncology' },
-  { id: 'dept-haem', code: 'HAEM', nameBn: 'হেমাটোলজি (রক্তরোগ)', nameEn: 'Haematology (Blood)', descriptionBn: 'রক্তরোগ বিশেষজ্ঞ', descriptionEn: 'Blood Disorders' },
-  { id: 'dept-med', code: 'MED', nameBn: 'মেডিসিন (Internal Medicine)', nameEn: 'Medicine', descriptionBn: 'ইন্টারনাল মেডিসিন, ডায়াবেটিস ও ক্রিটিক্যাল কেয়ার', descriptionEn: 'Internal Medicine, Rheumatology & CCM' },
-  { id: 'dept-phys', code: 'PHYS', nameBn: 'ফিজিক্যাল মেডিসিন ও রিউমাটোলজি', nameEn: 'Physical Medicine & Rheumatology', descriptionBn: 'বাত, ব্যথা ও পুনর্বাসন চিকিৎসা', descriptionEn: 'Physical Medicine & Rehabilitation' },
-  { id: 'dept-neph', code: 'NEPH', nameBn: 'নেফ্রোলজি (কিডনি মেডিসিন)', nameEn: 'Nephrology / Kidney Medicine', descriptionBn: 'কিডনি ও উচ্চ রক্তচাপ চিকিৎসা', descriptionEn: 'Kidney Diseases & Hypertension' },
-  { id: 'dept-neur', code: 'NEUR', nameBn: 'নিউরোলজি (স্নায়ুরোগ)', nameEn: 'Neurology', descriptionBn: 'নিউরোমেডিসিন ও স্ট্রোক', descriptionEn: 'Neurology & Neuromedicine' },
-  { id: 'dept-nsurg', code: 'NSUR', nameBn: 'নিউরো সার্জারি', nameEn: 'Neuro Surgery', descriptionBn: 'ব্রেইন ও স্পাইন সার্জারি', descriptionEn: 'Brain & Spine Surgery' },
-  { id: 'dept-onc', code: 'ONC', nameBn: 'অনকোলজি / ক্যান্সার', nameEn: 'Oncology/Cancer', descriptionBn: 'মেডিকেল ও সার্জিক্যাল অনকোলজি', descriptionEn: 'Clinical & Surgical Oncology' },
-  { id: 'dept-eye', code: 'EYE', nameBn: 'চক্ষু বিভাগ (Ophthalmology)', nameEn: 'Eye (Ophthalmology)', descriptionBn: 'গ্লুকোমা ও ফ্যাকো সার্জারি', descriptionEn: 'Glaucoma & Phaco Surgery' },
-  { id: 'dept-orth', code: 'ORTH', nameBn: 'অর্থোপেডিক্স সার্জারি', nameEn: 'Orthopedics Surgery', descriptionBn: 'হাড়, জয়েন্ট, স্পাইন ও ট্রমা সার্জারি', descriptionEn: 'Orthopedics, Spine, Arthroscopy & Trauma' },
-  { id: 'dept-ped', code: 'PED', nameBn: 'শিশু ও নবজাতক (Paediatrics)', nameEn: 'Child/Paediatrics', descriptionBn: 'শিশু ও নবজাতক রোগ বিশেষজ্ঞ', descriptionEn: 'Neonate, Infant & Child Health' },
-  { id: 'dept-cneph', code: 'CNEP', nameBn: 'শিশু নেফ্রোলজি (Child Nephrology)', nameEn: 'Child Nephrology', descriptionBn: 'শিশুদের কিডনি রোগ', descriptionEn: 'Pediatric Kidney Medicine' },
-  { id: 'dept-chaem', code: 'CHAE', nameBn: 'শিশু হেমাটোলজি ও অনকোলজি', nameEn: 'Child Haematology & Oncology', descriptionBn: 'শিশু রক্তরোগ ও ক্যান্সার', descriptionEn: 'Paediatric Haematology & Oncology' },
-  { id: 'dept-psurg', code: 'PSUR', nameBn: 'শিশু সার্জারি (Paediatric Surgery)', nameEn: 'Paediatric Surgery', descriptionBn: 'শিশু ও নবজাতক সার্জারি', descriptionEn: 'Pediatric & Neonatal Surgery' },
-  { id: 'dept-plast', code: 'PLAS', nameBn: 'প্লাস্টিক ও এস্থেটিক সার্জারি', nameEn: 'Plastic & Aesthetic Surgery', descriptionBn: 'প্লাস্টিক, বার্ন ও কসমেটিক সার্জারি', descriptionEn: 'Plastic, Burn & Reconstructive Surgery' },
-  { id: 'dept-psyc', code: 'PSYC', nameBn: 'মনোরোগ বিভাগ (Psychiatry)', nameEn: 'Psychiatry', descriptionBn: 'মানসিক স্বাস্থ্য ও সেক্সুয়াল মেডিসিন', descriptionEn: 'Psychiatry & Mental Health' },
-  { id: 'dept-chest', code: 'CHES', nameBn: 'বক্ষব্যাধি ও থোরাসিক (Chest Medicine)', nameEn: 'Chest Medicine', descriptionBn: 'শ্বাসতন্ত্র, অ্যাজমা ও থোরাসিক সার্জারি', descriptionEn: 'Respiratory Medicine & Thoracic Surgery' },
-  { id: 'dept-surg', code: 'SURG', nameBn: 'জেনারেল সার্জারি', nameEn: 'General Surgery', descriptionBn: 'জেনারেল, ব্রেস্ট, কলোরেক্টাল ও ল্যাপারোস্কপিক সার্জারি', descriptionEn: 'General, Breast, Colorectal & Laparoscopy' },
-  { id: 'dept-colo', code: 'COLO', nameBn: 'কলোরেক্টাল ও ল্যাপারোস্কপি সার্জারি', nameEn: 'Colorectal and Laparoscopy Surgeon', descriptionBn: 'কলোরেক্টাল ও পেলভিক ফ্লোর সার্জারি', descriptionEn: 'Colorectal, Breast & Pelvic Floor Surgery' },
-  { id: 'dept-urol', code: 'UROL', nameBn: 'ইউরোলজি সার্জারি', nameEn: 'Urology Surgery', descriptionBn: 'কিডনি, মূত্রনালী ও এন্ডোইউরোলজি', descriptionEn: 'Urology, Endourology & Andrology' },
-  { id: 'dept-vasc', code: 'VASC', nameBn: 'ভাস্কুলার ও কার্ডিয়াক সার্জারি', nameEn: 'Vascular Surgery', descriptionBn: 'রক্তনালী ও হার্ট সার্জারি', descriptionEn: 'Vascular & Cardiac Surgery' },
-  { id: 'dept-dent', code: 'DENT', nameBn: 'ডেন্টাল সার্জারি (দাঁত)', nameEn: 'Dental Surgery', descriptionBn: 'দাঁত ও অর্থোডন্টিক্স সার্জারি', descriptionEn: 'Dentistry & Orthodontics' },
+  { id: 'dept-med', code: 'MED', nameBn: 'Medicine (মেডিসিন বিভাগ)', nameEn: 'Medicine (মেডিসিন)', descriptionBn: 'জ্বর, ডায়াবেটিস, উচ্চ রক্তচাপ ও অভ্যন্তরীণ রোগ চিকিৎসা', descriptionEn: 'Internal Medicine, Rheumatology & Critical Care' },
+  { id: 'dept-card', code: 'CARD', nameBn: 'Cardiology (হৃদরোগ বিভাগ)', nameEn: 'Cardiology (হৃদরোগ)', descriptionBn: 'হৃদরোগ, উচ্চ রক্তচাপ ও ডায়াবেটোলজি চিকিৎসা', descriptionEn: 'Cardiology, Hypertension & Diabetology' },
+  { id: 'dept-gyn', code: 'GYN', nameBn: 'Gynecology & Obs (গাইনি ও প্রসূতি)', nameEn: 'Gynecology & Obs (গাইনি ও প্রসূতি)', descriptionBn: 'প্রসূতি, স্ত্রীরোগ, বন্ধ্যাত্ব ও ল্যাপারোস্কপি', descriptionEn: 'Obs, Gynae, Infertility & Oncology' },
+  { id: 'dept-ped', code: 'PED', nameBn: 'Paediatrics (শিশু ও নবজাতক)', nameEn: 'Paediatrics (শিশু ও নবজাতক)', descriptionBn: 'নবজাতক ও শিশু রোগ বিশেষজ্ঞ', descriptionEn: 'Neonate, Infant & Child Health' },
+  { id: 'dept-gast', code: 'GAST', nameBn: 'Gastroenterology & Hepatology (গ্যাস্ট্রো ও লিভার)', nameEn: 'Gastroenterology & Hepatology (গ্যাস্ট্রো ও লিভার)', descriptionBn: 'পাকস্থলী, গ্যাস্ট্রিক, লিভার ও পরিপাকতন্ত্র', descriptionEn: 'Gastrointestinal & Liver Diseases' },
+  { id: 'dept-endo', code: 'ENDO', nameBn: 'Endocrinology & Diabetology (ডায়াবেটিস ও হরমোন)', nameEn: 'Endocrinology & Diabetology (ডায়াবেটিস ও হরমোন)', descriptionBn: 'ডায়াবেটিস, থাইরয়েড ও হরমোন চিকিৎসা', descriptionEn: 'Diabetes, Thyroid & Hormone Disorders' },
+  { id: 'dept-surg', code: 'SURG', nameBn: 'General Surgery (জেনারেল সার্জারি)', nameEn: 'General Surgery (জেনারেল সার্জারি)', descriptionBn: 'জেনারেল, ব্রেস্ট, কলোরেক্টাল ও ল্যাপারোস্কপিক সার্জারি', descriptionEn: 'General, Breast, Colorectal & Laparoscopy' },
+  { id: 'dept-orth', code: 'ORTH', nameBn: 'Orthopedics Surgery (হাড় ও জয়েন্ট)', nameEn: 'Orthopedics Surgery (হাড় ও জয়েন্ট)', descriptionBn: 'হাড় ভাঙা, জয়েন্ট, স্পাইন ও ট্রমা সার্জারি', descriptionEn: 'Orthopedics, Spine, Arthroscopy & Trauma' },
+  { id: 'dept-ent', code: 'ENT', nameBn: 'ENT (নাক, কান ও গলা)', nameEn: 'ENT (নাক, কান ও গলা)', descriptionBn: 'নাক, কান, গলা ও হেড-নেক সার্জারি', descriptionEn: 'ENT & Head-Neck Surgery' },
+  { id: 'dept-derm', code: 'DERM', nameBn: 'Dermatology & Skin (চর্ম ও যৌন রোগ)', nameEn: 'Dermatology & Skin (চর্ম ও যৌন রোগ)', descriptionBn: 'চর্ম, এলার্জি, লেজার ও যৌন রোগ', descriptionEn: 'Skin, Venereal, Laser & Allergy' },
+  { id: 'dept-neph', code: 'NEPH', nameBn: 'Nephrology (কিডনি মেডিসিন)', nameEn: 'Nephrology (কিডনি মেডিসিন)', descriptionBn: 'কিডনি ও উচ্চ রক্তচাপ চিকিৎসা', descriptionEn: 'Kidney Diseases & Hypertension' },
+  { id: 'dept-neur', code: 'NEUR', nameBn: 'Neurology (স্নায়ুরোগ)', nameEn: 'Neurology (স্নায়ুরোগ)', descriptionBn: 'নিউরোমেডিসিন, স্ট্রোক ও মাথা ব্যথা', descriptionEn: 'Neurology & Neuromedicine' },
+  { id: 'dept-chest', code: 'CHES', nameBn: 'Chest Medicine (বক্ষব্যাধি ও হাঁপানি)', nameEn: 'Chest Medicine (বক্ষব্যাধি ও হাঁপানি)', descriptionBn: 'শ্বাসতন্ত্র, অ্যাজমা ও থোরাসিক সার্জারি', descriptionEn: 'Respiratory Medicine & Thoracic Surgery' },
+  { id: 'dept-urol', code: 'UROL', nameBn: 'Urology Surgery (ইউরোলজি ও মূত্রনালী)', nameEn: 'Urology Surgery (ইউরোলজি ও মূত্রনালী)', descriptionBn: 'কিডনি, মূত্রনালী, প্রোস্টেট ও এন্ডোইউরোলজি', descriptionEn: 'Urology, Endourology & Andrology' },
+  { id: 'dept-eye', code: 'EYE', nameBn: 'Ophthalmology / Eye (চক্ষু বিভাগ)', nameEn: 'Ophthalmology / Eye (চক্ষু বিভাগ)', descriptionBn: 'চোখের ছানি, গ্লুকোমা ও ফ্যাকো সার্জারি', descriptionEn: 'Glaucoma & Phaco Surgery' },
+  { id: 'dept-colo', code: 'COLO', nameBn: 'Colorectal & Laparoscopy (কলোরেক্টাল ও পাইলস)', nameEn: 'Colorectal & Laparoscopy (কলোরেক্টাল ও পাইলস)', descriptionBn: 'পাইলস, ফিশার, ফিস্টুলা ও পেলভিক ফ্লোর সার্জারি', descriptionEn: 'Colorectal, Breast & Pelvic Floor Surgery' },
+  { id: 'dept-phys', code: 'PHYS', nameBn: 'Physical Medicine & Physio (বাত, ব্যথা ও ফিজিও)', nameEn: 'Physical Medicine & Physio (বাত, ব্যথা ও ফিজিও)', descriptionBn: 'বাত, ব্যথা, প্যারালাইসিস ও পুনর্বাসন চিকিৎসা', descriptionEn: 'Physical Medicine & Rehabilitation' },
+  { id: 'dept-dent', code: 'DENT', nameBn: 'Dental Surgery (দাঁত ও অর্থোডন্টিক্স)', nameEn: 'Dental Surgery (দাঁত ও অর্থোডন্টিক্স)', descriptionBn: 'দাঁত, মাড়ি ও অর্থোডন্টিক্স সার্জারি', descriptionEn: 'Dentistry & Orthodontics' },
+  { id: 'dept-psyc', code: 'PSYC', nameBn: 'Psychiatry (মনোরোগ বিভাগ)', nameEn: 'Psychiatry (মনোরোগ বিভাগ)', descriptionBn: 'মানসিক স্বাস্থ্য, অনিদ্রা ও সেক্সুয়াল মেডিসিন', descriptionEn: 'Psychiatry & Mental Health' },
+  { id: 'dept-nsurg', code: 'NSUR', nameBn: 'Neuro Surgery (ব্রেইন ও স্পাইন সার্জারি)', nameEn: 'Neuro Surgery (ব্রেইন ও স্পাইন সার্জারি)', descriptionBn: 'ব্রেইন টিউমার ও স্পাইন সার্জারি', descriptionEn: 'Brain & Spine Surgery' },
+  { id: 'dept-hpb', code: 'HPB', nameBn: 'Hepatobiliary & Pancreatic (লিভার ও পিত্তথলি সার্জারি)', nameEn: 'Hepatobiliary & Pancreatic (লিভার ও পিত্তথলি সার্জারি)', descriptionBn: 'লিভার, পিত্তথলি ও অগ্ন্যাশয় সার্জারি', descriptionEn: 'General & Hepatobiliary Surgery' },
+  { id: 'dept-onc', code: 'ONC', nameBn: 'Oncology (ক্যান্সার বিভাগ)', nameEn: 'Oncology (ক্যান্সার বিভাগ)', descriptionBn: 'মেডিকেল ও সার্জিক্যাল অনকোলজি', descriptionEn: 'Clinical & Surgical Oncology' },
+  { id: 'dept-haem', code: 'HAEM', nameBn: 'Haematology (রক্তরোগ বিভাগ)', nameEn: 'Haematology (রক্তরোগ বিভাগ)', descriptionBn: 'রক্তরোগ ও থ্যালাসেমিয়া বিশেষজ্ঞ', descriptionEn: 'Blood Disorders & Thalassemia' },
+  { id: 'dept-cneph', code: 'CNEP', nameBn: 'Child Nephrology (শিশু কিডনি রোগ)', nameEn: 'Child Nephrology (শিশু কিডনি রোগ)', descriptionBn: 'শিশুদের কিডনি ও প্রস্রাবের রোগ', descriptionEn: 'Pediatric Kidney Medicine' },
+  { id: 'dept-chaem', code: 'CHAE', nameBn: 'Child Haematology & Oncology (শিশু রক্তরোগ ও ক্যান্সার)', nameEn: 'Child Haematology & Oncology (শিশু রক্তরোগ ও ক্যান্সার)', descriptionBn: 'শিশু রক্তরোগ, থ্যালাসেমিয়া ও ক্যান্সার', descriptionEn: 'Paediatric Haematology & Oncology' },
+  { id: 'dept-psurg', code: 'PSUR', nameBn: 'Paediatric Surgery (শিশু সার্জারি)', nameEn: 'Paediatric Surgery (শিশু সার্জারি)', descriptionBn: 'শিশু ও নবজাতক সার্জারি', descriptionEn: 'Pediatric & Neonatal Surgery' },
+  { id: 'dept-plast', code: 'PLAS', nameBn: 'Plastic & Aesthetic Surgery (প্লাস্টিক ও বার্ন সার্জারি)', nameEn: 'Plastic & Aesthetic Surgery (প্লাস্টিক ও বার্ন সার্জারি)', descriptionBn: 'প্লাস্টিক, বার্ন ও কসমেটিক সার্জারি', descriptionEn: 'Plastic, Burn & Reconstructive Surgery' },
+  { id: 'dept-vasc', code: 'VASC', nameBn: 'Vascular Surgery (রক্তনালী সার্জারি)', nameEn: 'Vascular Surgery (রক্তনালী সার্জারি)', descriptionBn: 'রক্তনালী, ভেরিকোজ ভেইন ও হার্ট সার্জারি', descriptionEn: 'Vascular & Cardiac Surgery' },
 ];
 
 const HOTLINE_NUMBER = '10651';
@@ -304,7 +306,6 @@ export const RAW_DOCTORS: RawDoctorEntry[] = [
     specialtyEn: 'Cardiology & Diabetology', specialtyBn: 'কার্ডিওলজি ও ডায়াবেটোলজি বিশেষজ্ঞ',
     degrees: 'MBBS, FCPS, MCPS, D-Card, MESC, MACP (USA) Gold Medalist, Certified Course on Diabetology (BIRDEM), Professor, Dept. of Medicine. Medicine, Cardiology, Rheumatology & Diabetes Specialist.',
     workPlace: 'DCIMCH', freshVisit: '1000/=', bhaban: 'bld-1', room: '307', lift: 'Lift 2',
-    notesEn: 'Note: Present S.emnail', notesBn: 'নোট: Present S.emnail',
     slots: [{ days: SAT_THU, start: '10:00', end: '14:00', labelBn: 'সকাল শিফট', labelEn: 'Morning Shift' }],
   },
   {
@@ -861,7 +862,6 @@ export const RAW_DOCTORS: RawDoctorEntry[] = [
     degrees: 'MBBS, FCPS (Paediatrics), Fellow Haematology (India, USA). Professor & Head, Dept. of Paediatrics.',
     workPlace: 'DCIMCH', freshVisit: '1000/=', bhaban: 'bld-1', room: '305', lift: 'Lift 2',
     serialPhone: '01707956311',
-    notesEn: 'No Free Champ', notesBn: 'No Free Champ',
     slots: [{ days: SAT_THU, start: '14:00', end: '16:00', labelBn: 'দুপুর-বিকাল শিফট', labelEn: 'Afternoon Shift' }],
   },
   {
@@ -1150,6 +1150,322 @@ export const RAW_DOCTORS: RawDoctorEntry[] = [
   },
 ];
 
+function resolveTreatedConditions(raw: RawDoctorEntry): { bn: string; en: string } {
+  if (raw.treatedConditionsBn && raw.treatedConditionsEn) {
+    return { bn: raw.treatedConditionsBn, en: raw.treatedConditionsEn };
+  }
+
+  const spec = `${raw.specialtyEn} ${raw.degrees}`.toLowerCase();
+
+  switch (raw.deptCode) {
+    case 'CARD':
+      if (spec.includes('electrophysiology') || spec.includes('pacing')) {
+        return {
+          bn: 'অনিয়মিত হৃদস্পন্দন (অ্যারিথমিয়া), পেসমেকার চেকআপ ও স্থাপন, বুক ব্যথা ও ধড়ফড় করা, হার্ট ব্লক, উচ্চ রক্তচাপ, হার্ট ফেইলিউর',
+          en: 'Arrhythmia & Palpitations, Pacemaker & Cardiac Pacing, Heart Block, Chest Pain, Hypertension, Heart Failure',
+        };
+      }
+      if (spec.includes('interventional')) {
+        return {
+          bn: 'হার্ট অ্যাটাক ও বুকে ব্যথা, করোনারি এনজিওগ্রাম ও রিং (স্টেন্ট) পরানো, হার্ট ব্লক, উচ্চ রক্তচাপ, হার্ট ফেইলিউর, ভাল্বের সমস্যা',
+          en: 'Chest Pain & Heart Attack, Coronary Angiogram & Stenting, Heart Block, Hypertension, Heart Failure, Valve Disease',
+        };
+      }
+      if (spec.includes('diabetology') || spec.includes('diabetes')) {
+        return {
+          bn: 'বুক ব্যথা ও হৃদরোগ, উচ্চ রক্তচাপ, কোলেস্টেরল, ডায়াবেটিস, বাতজ্বরজনিত হৃদরোগ, শ্বাসকষ্ট ও বুক ধড়ফড় করা',
+          en: 'Chest Pain & Heart Disease, Hypertension, High Cholesterol, Diabetes, Rheumatic Heart Disease, Palpitations',
+        };
+      }
+      return {
+        bn: 'বুক ব্যথা, হার্ট ব্লক ও হার্ট অ্যাটাক, উচ্চ রক্তচাপ, বুক ধড়ফড় করা, হার্ট ফেইলিউর, শ্বাসকষ্ট, পা ফুলে যাওয়া, রক্তে চর্বি (কোলেস্টেরল) ও হৃদরোগ',
+        en: 'Chest Pain, Heart Attack & Blockage, Hypertension, Palpitations, Heart Failure, Shortness of Breath, High Cholesterol',
+      };
+
+    case 'DERM':
+      if (spec.includes('dermatosurgery')) {
+        return {
+          bn: 'চর্মরোগ, এলার্জি ও একজিমা, ত্বকের টিউমার বা আঁচিল অপসারণ (ডার্মাটোসার্জারি), ব্রণ ও দাগ, শ্বেতী, দাদ, খোসপাঁচড়া, ছত্রাক ও যৌন রোগ',
+          en: 'Skin Allergy & Eczema, Dermatosurgery (Mole/Cyst/Wart Removal), Acne & Scars, Vitiligo, Fungal Infection, Scabies & Venereal Disease',
+        };
+      }
+      if (spec.includes('laser')) {
+        return {
+          bn: 'ব্রণ ও মেছতা, চর্ম এলার্জি ও একজিমা, লেজার চিকিৎসা (ত্বক ও অবাঞ্ছিত লোম), চুল পড়া, খুশকি, নখ ও ছত্রাক সংক্রমণ, শ্বেতী ও যৌন রোগ',
+          en: 'Acne & Melasma, Laser Skin Treatment, Skin Allergy & Eczema, Hair Fall & Dandruff, Fungal Nail/Skin Infection, Vitiligo & STD',
+        };
+      }
+      return {
+        bn: 'চর্মরোগ, এলার্জি, একজিমা ও সোরিয়াসিস, দাদ, খোসপাঁচড়া ও ছত্রাক সংক্রমণ, ব্রণ ও মেছতা, চুল পড়া, নখের রোগ ও যৌন রোগ',
+        en: 'Skin Allergy, Eczema, Psoriasis, Ringworm & Fungal Infections, Scabies, Acne, Hair Loss, Nail Disorders & Venereal Diseases',
+      };
+
+    case 'ENDO':
+      return {
+        bn: 'ডায়াবেটিস (টাইপ ১ ও ২), থাইরয়েড (হাইপো/হাইপারথাইরয়েডিজম ও গলগণ্ড), গর্ভকালীন ডায়াবেটিস, হরমোনজনিত অনিয়মিত মাসিক ও পিসিওএস (PCOS), অতিরিক্ত ওজন, উচ্চতা না বাড়া ও বন্ধ্যাত্ব হরমোন',
+        en: 'Diabetes, Thyroid & Goiter Disorders, Gestational Diabetes, PCOS & Hormonal Imbalance, Obesity, Growth & Pituitary Disorders',
+      };
+
+    case 'ENT':
+      return {
+        bn: 'কানে ব্যথা ও পুঁজ পড়া, কানে কম শোনা ও ভোঁ ভোঁ শব্দ, নাক বন্ধ ও পলিপ, সাইনোসাইটিস ও মাথা ব্যথা, টনসিল ও গলা ব্যথা, কণ্ঠস্বর পরিবর্তন, নাক ডাকা ও থাইরয়েড টিউমার সার্জারি',
+        en: 'Ear Pain & Discharge, Hearing Loss & Tinnitus, Nasal Polyp & Sinusitis, Tonsillitis, Sore Throat & Hoarseness, Snoring, Head-Neck & Thyroid Surgery',
+      };
+
+    case 'HPB':
+      return {
+        bn: 'পিত্তথলি ও পিত্তনালীর পাথর, লিভার টিউমার ও ক্যান্সার, অগ্ন্যাশয়ের (প্যানক্রিয়াস) প্রদাহ ও টিউমার, জন্ডিস, লিভার ফোঁড়া ও ল্যাপারোস্কপিক সার্জারি',
+        en: 'Gallbladder & Bile Duct Stones, Liver Tumor & Cancer, Pancreatic Diseases, Obstructive Jaundice, Liver Abscess & Hepatobiliary Surgery',
+      };
+
+    case 'GAST':
+      return {
+        bn: 'গ্যাস্ট্রিক ও আলসার, বুক জ্বালাপোড়া (GERD) ও অ্যাসিডিটি, আইবিএস (IBS) ও পেট ফাঁপা, দীর্ঘমেয়াদি ডায়রিয়া ও কোষ্ঠকাঠিন্য, ফ্যাটি লিভার, হেপাটাইটিস বি/সি ও জন্ডিস, রক্তবমি, এন্ডোস্কপি ও কোলনোস্কপি',
+        en: 'Gastric Ulcer & Acid Reflux, IBS & Bloating, Chronic Diarrhea/Constipation, Fatty Liver, Hepatitis B/C & Jaundice, GI Bleeding, Endoscopy & Colonoscopy',
+      };
+
+    case 'GYN':
+      if (spec.includes('oncology') || spec.includes('cancer')) {
+        return {
+          bn: 'জরায়ুমুখ ও ডিম্বাশয়ের ক্যান্সার, স্ত্রীরোগজনিত টিউমার ও সিস্ট, কলপোস্কপি ও ভায়া (VIA) পরীক্ষা, অনিয়মিত রক্তপাত, জরায়ু অপারেশন ও গাইনি সার্জারি',
+          en: 'Cervical & Ovarian Cancer, Gynaecologic Tumors & Cysts, Colposcopy Screening, Abnormal Uterine Bleeding, Gynae Cancer Surgery',
+        };
+      }
+      if (spec.includes('infertility') || spec.includes('ivf') || spec.includes('reproductive')) {
+        return {
+          bn: 'বন্ধ্যাত্ব (Infertility), আইভিএফ (IVF) ও আইইউআই (IUI), প্রজনন হরমোন চিকিৎসা, পিসিওএস (PCOS), ডিম্বাশয়ের সিস্ট, জরায়ুর টিউমার, ল্যাপারোস্কপিক ও হিস্টেরোস্কপিক সার্জারি, প্রসূতি ও ডেলিভারি',
+          en: 'Infertility, IVF & IUI, Reproductive Hormones & PCOS, Ovarian Cyst, Fibroids, Laparoscopy & Hysteroscopy, Pregnancy & Delivery',
+        };
+      }
+      if (spec.includes('hysteroscopy') || spec.includes('laparoscopic')) {
+        return {
+          bn: 'গর্ভাবস্থা ও ডেলিভারি (নরমাল/সিজারিয়ান), জরায়ু টিউমার ও ডিম্বাশয়ের সিস্ট, মাসিকের সমস্যা, তলপেটে ব্যথা, ল্যাপারোস্কপিক ও হিস্টেরোস্কপিক সার্জারি, বন্ধ্যাত্ব',
+          en: 'Pregnancy & Childbirth, Uterine Fibroids & Ovarian Cyst, Menstrual Disorders, Pelvic Pain, Laparoscopic & Hysteroscopic Surgery, Infertility',
+        };
+      }
+      return {
+        bn: 'গর্ভবতী মায়ের চেকআপ ও প্রসবপূর্ব সেবা, নরমাল ও সিজারিয়ান ডেলিভারি, অনিয়মিত মাসিক, সাদাস্রাব ও সংক্রমণ, তলপেটে ব্যথা, জরায়ু টিউমার ও ডিম্বাশয়ের সিস্ট',
+        en: 'Pregnancy & Antenatal Care, Normal & Cesarean Delivery, Menstrual Disorders, Leucorrhea & Pelvic Infections, Fibroids & Ovarian Cysts',
+      };
+
+    case 'HAEM':
+      return {
+        bn: 'রক্তশূন্যতা (অ্যানিমিয়া), থ্যালাসেমিয়া, ব্লাড ক্যান্সার (লিউকেমিয়া ও লিম্ফোমা), প্লেটলেট কমে যাওয়া ও রক্তক্ষরণজনিত সমস্যা, রক্ত জমাট বাঁধা রোগ ও বোন ম্যারো পরীক্ষা',
+        en: 'Anemia, Thalassemia, Blood Cancers (Leukemia & Lymphoma), Low Platelets & Bleeding Disorders, Clotting Disorders & Bone Marrow Care',
+      };
+
+    case 'MED':
+      if (spec.includes('rheumatology')) {
+        return {
+          bn: 'সব ধরনের জ্বর (ডেঙ্গু, টাইফয়েড), বাতব্যথা ও রিউমাটয়েড আর্থ্রাইটিস, ইউরিক অ্যাসিড, কোমর ও গিঁট ব্যথা, ডায়াবেটিস, উচ্চ রক্তচাপ ও অভ্যন্তরীণ মেডিসিন',
+          en: 'Fever (Dengue, Typhoid), Rheumatoid Arthritis & Joint Pain, Gout/Uric Acid, Autoimmune Disorders, Diabetes, Hypertension & General Medicine',
+        };
+      }
+      if (spec.includes('endocrinology')) {
+        return {
+          bn: 'ডায়াবেটিস, থাইরয়েড ও হরমোন সমস্যা, জ্বর, উচ্চ রক্তচাপ, শ্বাসকষ্ট ও গ্যাস্ট্রিক, দীর্ঘমেয়াদি ও প্যালিয়েটিভ মেডিসিন সেবা',
+          en: 'Diabetes, Thyroid & Hormone Disorders, Fever, Hypertension, Asthma, Gastric & Palliative Medicine Care',
+        };
+      }
+      if (spec.includes('cardiology')) {
+        return {
+          bn: 'জ্বর, বুক ব্যথা ও উচ্চ রক্তচাপ, ডায়াবেটিস, কোলেস্টেরল, শ্বাসকষ্ট, দুর্বলতা ও সাধারণ মেডিসিন রোগ',
+          en: 'Fever, Chest Pain & Hypertension, Diabetes, Cholesterol, Breathing Difficulty & General Internal Medicine',
+        };
+      }
+      if (spec.includes('critical care')) {
+        return {
+          bn: 'তীব্র জ্বর ও সংক্রমণ (সেপসিস), শ্বাসকষ্ট ও নিউমোনিয়া, জটিল আইসিইউ/ক্রিটিক্যাল রোগ, ডায়াবেটিস, উচ্চ রক্তচাপ ও অভ্যন্তরীণ মেডিসিন',
+          en: 'Severe Fever & Sepsis, Pneumonia & Respiratory Distress, ICU/Critical Care, Diabetes, Hypertension & Internal Medicine',
+        };
+      }
+      return {
+        bn: 'সকল ধরনের জ্বর (ডেঙ্গু, টাইফয়েড, চিকুনগুনিয়া), ডায়াবেটিস, উচ্চ রক্তচাপ, হাঁপানি ও শ্বাসকষ্ট, গ্যাস্ট্রিক, জন্ডিস, রক্তস্বল্পতা, শরীর ব্যথা ও সাধারণ মেডিসিন',
+        en: 'Fever (Dengue, Typhoid, Chikungunya), Diabetes, Hypertension, Asthma & Cough, Gastric, Jaundice, Anemia & General Internal Medicine',
+      };
+
+    case 'PHYS':
+      return {
+        bn: 'কোমর, ঘাড় ও হাঁটু ব্যথা, বাত ও আর্থ্রাইটিস, স্ট্রোক পরবর্তী প্যারালাইসিস পুনর্বাসন, হাড় ও মাংসপেশির আঘাত, স্লিপ ডিস্ক (PLID), ফ্রোজেন শোল্ডার ও ফিজিওথেরাপি',
+        en: 'Back, Neck & Knee Pain, Arthritis, Post-Stroke Paralysis Rehab, Disc Prolapse (PLID), Frozen Shoulder, Sports Injury & Physiotherapy',
+      };
+
+    case 'NEPH':
+      return {
+        bn: 'কিডনি রোগ ও ক্রিয়েটিনিন বৃদ্ধি, দীর্ঘমেয়াদি কিডনি ফেইলিউর ও ডায়ালাইসিস, প্রস্রাবে প্রোটিন বা রক্ত যাওয়া, শরীর ফুলে যাওয়া, মূত্রনালীর সংক্রমণ (UTI), অনিয়ন্ত্রিত উচ্চ রক্তচাপ',
+        en: 'Kidney Disease & High Creatinine, Chronic Kidney Failure & Dialysis, Protein/Blood in Urine, Body Swelling, UTI & Resistant Hypertension',
+      };
+
+    case 'CNEP':
+      return {
+        bn: 'শিশুদের কিডনি রোগ, নেফ্রোটিক সিনড্রোম (শরীর ও মুখ ফুলে যাওয়া), শিশুদের প্রস্রাবে ইনফেকশন (UTI), প্রস্রাবে রক্ত, জন্মগত কিডনি সমস্যা ও উচ্চ রক্তচাপ',
+        en: 'Pediatric Kidney Disease, Nephrotic Syndrome (Swelling), Childhood UTI, Hematuria, Congenital Kidney Disorders & Hypertension',
+      };
+
+    case 'NEUR':
+      return {
+        bn: 'স্ট্রোক ও প্যারালাইসিস, তীব্র মাথা ব্যথা ও মাইগ্রেন, মাথা ঘোরা (ভার্টিগো), মৃগী রোগ (খিঁচুনি), হাত-পা ঝিনঝিন ও স্নায়ু দুর্বলতা, পারকিনসন, স্মৃতিশক্তি লোপ ও ঘাড়-কোমরের স্নায়ু ব্যথা',
+        en: 'Stroke & Paralysis, Migraine & Headache, Vertigo/Dizziness, Epilepsy & Seizures, Neuropathy & Numbness, Parkinson’s, Memory & Nerve Disorders',
+      };
+
+    case 'NSUR':
+      return {
+        bn: 'ব্রেন টিউমার, মাথায় আঘাত ও রক্তক্ষরণ, স্ট্রোক অপারেশন, মেরুদণ্ডের হাড় সরে যাওয়া (PLID/স্পাইন সার্জারি), স্নায়ু ও স্কাল বেস সার্জারি',
+        en: 'Brain Tumor, Head Injury & Brain Hemorrhage, Stroke Surgery, Spine & Disc Prolapse (PLID), Skull Base Neurosurgery',
+      };
+
+    case 'ONC':
+      if (spec.includes('surgical')) {
+        return {
+          bn: 'স্তন ক্যান্সার ও টিউমার অপারেশন, পরিপাকতন্ত্র ও কোলন ক্যান্সার, মুখ ও গলার ক্যান্সার, নরম টিস্যু ও শরীরের যেকোনো টিউমার সার্জারি',
+          en: 'Breast Cancer & Tumor Surgery, Colorectal & GI Cancer Surgery, Head-Neck Cancer, Soft Tissue Tumor Resection',
+        };
+      }
+      return {
+        bn: 'স্তন, ফুসফুস, পাকস্থলী, জরায়ু ও মুখগহ্বরের ক্যান্সার, কেমোথেরাপি, রেডিওথেরাপি পরামর্শ, টার্গেটেড থেরাপি ও ক্যান্সার ফলো-আপ',
+        en: 'Breast, Lung, Stomach, Cervical & Oral Cancers, Chemotherapy, Radiotherapy Guidance, Targeted Therapy & Cancer Follow-up',
+      };
+
+    case 'EYE':
+      return {
+        bn: 'চোখের ছানি ও ফ্যাকো অপারেশন, গ্লুকোমা (চোখের চাপ বৃদ্ধি), চোখে ঝাপসা দেখা ও চশমার পাওয়ার পরীক্ষা, চোখ লাল হওয়া, এলার্জি, চোখের পানি পড়া ও ডায়াবেটিক রেটিনা পরীক্ষা',
+        en: 'Cataract & Phaco Surgery, Glaucoma (High Eye Pressure), Blurred Vision & Refraction, Red Eye, Allergy, Watering & Diabetic Eye Screening',
+      };
+
+    case 'ORTH':
+      if (spec.includes('spine')) {
+        return {
+          bn: 'মেরুদণ্ডের বাঁকা বা আঘাত (স্কোলিওসিস), কোমর ও ঘাড়ের ডিস্ক প্রোল্যাপ্স (PLID), স্পাইন সার্জারি, হাড় ভাঙা ও জয়েন্ট ব্যথা',
+          en: 'Spine Injury & Scoliosis, Cervical/Lumbar Disc Prolapse (PLID), Spine Surgery, Fractures & Joint Disorders',
+        };
+      }
+      if (spec.includes('hand') || spec.includes('microsurgery')) {
+        return {
+          bn: 'হাত ও আঙুলের আঘাত, রগ ও স্নায়ু কাটা (মাইক্রোসার্জারি), হাড় ভাঙা ও জোড়া লাগানো, জয়েন্ট ব্যথা ও প্লাস্টিক ট্রমা কেয়ার',
+          en: 'Hand & Finger Trauma, Tendon & Nerve Repair (Microsurgery), Bone Fractures, Joint Pain & Orthopedic Trauma',
+        };
+      }
+      if (spec.includes('hip') || spec.includes('knee') || spec.includes('arthroscop')) {
+        return {
+          bn: 'হাঁটু ও হিপ জয়েন্ট প্রতিস্থাপন (Replacement), লিগামেন্ট ও মেনিস্কাস ইনজুরি (আর্থ্রোস্কপি), হাড় ক্ষয় ও আর্থ্রাইটিস, হাড় ভাঙা',
+          en: 'Hip & Knee Joint Replacement, ACL/Meniscus Tear (Arthroscopy), Osteoarthritis, Bone Fractures & Trauma',
+        };
+      }
+      return {
+        bn: 'হাড় ভাঙা ও দুর্ঘটনাজনিত আঘাত (ট্রমা), কোমর-ঘাড়-হাঁটু ব্যথা, বাত ও আর্থ্রাইটিস, ইউরিক অ্যাসিড ও হাড় ক্ষয়, লিগামেন্ট ইনজুরি, জয়েন্ট প্রতিস্থাপন ও অর্থোপেডিক সার্জারি',
+        en: 'Bone Fractures & Trauma, Back, Neck & Knee Pain, Arthritis, Osteoporosis, Ligament Injury, Joint Replacement & Orthopedic Surgery',
+      };
+
+    case 'PED':
+      if (spec.includes('neurology') || spec.includes('neuroscience')) {
+        return {
+          bn: 'শিশুদের খিঁচুনি ও মৃগী রোগ, শিশুর কথা বলা বা হাঁটায় দেরি, অটিজম ও বিকাশজনিত সমস্যা, সেরিব্রাল পালসি, শিশুদের মাথা ব্যথা ও স্নায়ুরোগ',
+          en: 'Childhood Seizures & Epilepsy, Developmental Delay & Autism, Cerebral Palsy, Pediatric Headache & Nerve Disorders',
+        };
+      }
+      if (spec.includes('haematology')) {
+        return {
+          bn: 'নবজাতক ও শিশুদের জ্বর, কাশি, ডায়রিয়া ও নিউমোনিয়া, শিশুদের রক্তশূন্যতা ও থ্যালাসেমিয়া, টিকা ও পুষ্টি পরামর্শ',
+          en: 'Newborn & Child Fever, Pneumonia & Diarrhea, Pediatric Anemia & Thalassemia, Vaccination & Nutrition',
+        };
+      }
+      return {
+        bn: 'নবজাতকের জন্ডিস ও সংক্রমণ, শিশুদের জ্বর, সর্দি-কাশি, নিউমোনিয়া, ব্রঙ্কিওলাইটিস ও শ্বাসকষ্ট, ডায়রিয়া, বমি, কৃমি, খিঁচুনি, অপুষ্টি, ওজন না বাড়া ও শিশু টিকা',
+        en: 'Newborn Jaundice & Care, Child Fever, Cough, Pneumonia, Bronchiolitis & Asthma, Diarrhea, Worms, Growth/Nutrition & Child Immunization',
+      };
+
+    case 'CHAE':
+      return {
+        bn: 'শিশুদের থ্যালাসেমিয়া ও রক্তশূন্যতা, শিশু ব্লাড ক্যান্সার (লিউকেমিয়া), প্লেটলেট ও রক্তক্ষরণ সমস্যা, এনআইসিইউ/পিআইসিইউ পরবর্তী শিশু রোগ',
+        en: 'Pediatric Thalassemia & Anemia, Childhood Leukemia/Cancer, Platelet & Bleeding Disorders, PICU & Pediatric Blood Care',
+      };
+
+    case 'PSUR':
+      if (spec.includes('urology')) {
+        return {
+          bn: 'নবজাতক ও শিশুদের জন্মগত ত্রুটি সার্জারি, শিশুদের হার্নিয়া, হাইড্রোসিল ও অণ্ডকোষের সমস্যা, শিশু মূত্রনালী ও কিডনির সার্জারি, খৎনা ও অ্যাপেনডিক্স',
+          en: 'Pediatric Congenital Defects, Child Hernia, Hydrocele & Undescended Testis, Pediatric Urology Surgery, Appendicitis & Circumcision',
+        };
+      }
+      return {
+        bn: 'নবজাতক ও শিশুদের জন্মগত ত্রুটি, শিশুদের হার্নিয়া, হাইড্রোসিল, অ্যাপেনডিসাইটিস, খৎনা, পেটের টিউমার ও জরুরি শিশু সার্জারি',
+        en: 'Neonatal & Congenital Surgery, Child Hernia, Hydrocele, Appendicitis, Circumcision, Pediatric Tumors & General Child Surgery',
+      };
+
+    case 'PLAS':
+      return {
+        bn: 'পোড়া রোগী ও পোড়াজনিত চামড়া টান (কনট্র্যাকচার), ঠোঁট কাটা ও তালু কাটা, ক্ষত ও ঘা পুনর্গঠন, কাটা দাগ ও কেলয়েড, কসমেটিক ও মাইক্রোসার্জারি',
+        en: 'Burn Injury & Contracture Release, Cleft Lip & Palate, Scar/Keloid Revision, Wound Reconstruction & Cosmetic Surgery',
+      };
+
+    case 'PSYC':
+      return {
+        bn: 'বিষণ্নতা (ডিপ্রেশন) ও দুশ্চিন্তা (অ্যাংজাইটি), ঘুমের সমস্যা (অনিদ্রা), শুচিবাই (OCD), প্যানিক অ্যাটাক, মাইগ্রেন/টেনশন, মাদকাসক্তি ও মানসিক চাপ, দাম্পত্য ও সেক্সুয়াল মেডিসিন',
+        en: 'Depression & Anxiety, Insomnia & Sleep Disorders, OCD & Panic Attacks, Addiction & Stress, Sexual Medicine & Behavioral Health',
+      };
+
+    case 'CHES':
+      if (spec.includes('thoracic')) {
+        return {
+          bn: 'ফুসফুসে পানি বা পুঁজ জমা, বুকের টিউমার ও ফুসফুস ক্যান্সার সার্জারি, বুকে আঘাত, প্লিউরাল ইফিউশন ও থোরাসিক সার্জারি',
+          en: 'Pleural Effusion & Empyema, Lung Tumor & Thoracic Cancer Surgery, Chest Trauma & Cardiothoracic Procedures',
+        };
+      }
+      if (spec.includes('allergy')) {
+        return {
+          bn: 'অ্যাজমা (হাঁপানি) ও শ্বাসকষ্ট, দীর্ঘমেয়াদি কাশি, যক্ষ্মা (TB), সিওপিডি (COPD), ফুসফুস সংক্রমণ এবং নাক-চর্ম-শ্বাসতন্ত্রের এলার্জি ইমিউনোথেরাপি',
+          en: 'Asthma & Wheezing, Chronic Cough, Tuberculosis (TB), COPD, Lung Infections & Allergy Immunotherapy',
+        };
+      }
+      return {
+        bn: 'হাঁপানি (অ্যাজমা) ও শ্বাসকষ্ট, সিওপিডি (COPD), নিউমোনিয়া, ব্রঙ্কাইটিস, যক্ষ্মা (TB), ফুসফুসে পানি জমা, দীর্ঘমেয়াদি কাশি, নাক ডাকা ও ঘুমের শ্বাসরোগ',
+        en: 'Asthma & Breathlessness, COPD, Pneumonia, Bronchitis, Tuberculosis (TB), Pleural Effusion, Chronic Cough & Sleep Apnea',
+      };
+
+    case 'SURG':
+      return {
+        bn: 'পিত্তথলির পাথর (ল্যাপারোস্কপি), হার্নিয়া ও হাইড্রোসিল, অ্যাপেনডিসাইটিস, স্তনের চাকা বা টিউমার, ফোঁড়া, সিস্ট ও শরীরের বিভিন্ন টিউমার, পাইলস-ফিস্টুলা সার্জারি',
+        en: 'Gallbladder Stones (Laparoscopy), Hernia & Hydrocele, Appendicitis, Breast Lump, Abscess & Tumor Excision, Piles & Fistula',
+      };
+
+    case 'COLO':
+      return {
+        bn: 'পাইলস (অর্শ), এনাল ফিশার ও ফিস্টুলা, মলদ্বারে রক্তপাত ও ব্যথা, কোষ্ঠকাঠিন্য, কোলন ও রেকটাম টিউমার/ক্যান্সার, পেলভিক ফ্লোর সমস্যা, স্তন ও ল্যাপারোস্কপিক সার্জারি',
+        en: 'Piles (Hemorrhoids), Anal Fissure & Fistula, Rectal Bleeding, Chronic Constipation, Colorectal Cancer, Pelvic Floor Disorders, Breast & Laparoscopy',
+      };
+
+    case 'UROL':
+      if (spec.includes('transplant')) {
+        return {
+          bn: 'কিডনি ও মূত্রনালীর পাথর (লেজার/এন্ডোইউরোলজি), প্রোস্টেট বড় হওয়া, প্রস্রাব আটকে যাওয়া বা জ্বালাপোড়া, কিডনি প্রতিস্থাপন ও পুরুষ বন্ধ্যাত্ব/যৌন স্বাস্থ্য',
+          en: 'Kidney & Ureteric Stones (Endourology), Prostate Enlargement, Urinary Obstruction/UTI, Renal Transplant & Male Andrology',
+        };
+      }
+      return {
+        bn: 'কিডনি, মূত্রনালী ও মূত্রথলির পাথর, প্রোস্টেট সমস্যা, ঘনঘন প্রস্রাব বা জ্বালাপোড়া, প্রস্রাবে রক্ত, অণ্ডকোষের ব্যথা/ফোলা, পুরুষ বন্ধ্যাত্ব ও এন্ডোইউরোলজি সার্জারি',
+        en: 'Kidney, Ureter & Bladder Stones, Prostate Disorders, Urinary Tract Symptoms, Hematuria, Male Infertility & Endourology',
+      };
+
+    case 'VASC':
+      return {
+        bn: 'পায়ে আঁকাবাঁকা শিরা ফুলে যাওয়া (ভেরিকোজ ভেইন), হাত-পায়ের রক্তনালী ব্লক, ডায়াবেটিক পায়ের ক্ষত, ডায়ালাইসিস ফিস্টুলা (AVF) ও হার্ট-রক্তনালী সার্জারি',
+        en: 'Varicose Veins, Peripheral Arterial Blockage, Diabetic Foot Vascular Care, Dialysis AV Fistula & Endovascular Surgery',
+      };
+
+    case 'DENT':
+      return {
+        bn: 'আঁকাবাঁকা দাঁত সোজা করা (ব্রেসেস ও অর্থোডন্টিক্স), দাঁতে ব্যথা ও শিরশির করা, মাড়ি ফোলা ও রক্তপাত, আক্কেল দাঁত ও রুট ক্যানাল চিকিৎসা, স্কেলিং ও ক্যাভিটি ফিলিং',
+        en: 'Braces & Orthodontics, Jaw Alignment, Toothache & Root Canal, Gum Disease, Wisdom Tooth, Scaling & Oral Surgery',
+      };
+
+    default:
+      return {
+        bn: 'বিশেষায়িত রোগ নির্ণয় ও পরামর্শ',
+        en: 'Specialized Consultation & Clinical Care',
+      };
+  }
+}
+
 export function buildRealDcimchCatalog(): {
   departments: Department[];
   specialists: Specialist[];
@@ -1198,6 +1514,8 @@ export function buildRealDcimchCatalog(): {
       designationBn = 'সহকারী অধ্যাপক';
     }
 
+    const treated = resolveTreatedConditions(raw);
+
     doctors.push({
       id: docId,
       doctorCode: docCode,
@@ -1222,8 +1540,10 @@ export function buildRealDcimchCatalog(): {
       sameDaySerialAvailable: true,
       walkInSerialAvailable: true,
       isActive: true,
-      notesBn: raw.notesBn || `${raw.workPlace !== '—' ? `কর্মস্থল: ${raw.workPlace} · ` : ''}ভিজিট: ${raw.freshVisit}`,
-      notesEn: raw.notesEn || `${raw.workPlace !== '—' ? `Work Place: ${raw.workPlace} · ` : ''}Fresh Visit: ${raw.freshVisit}`,
+      treatedConditionsBn: treated.bn,
+      treatedConditionsEn: treated.en,
+      notesBn: raw.notesBn || '',
+      notesEn: raw.notesEn || '',
     });
 
     raw.slots.forEach((slot, sIdx) => {
@@ -1265,6 +1585,14 @@ export function buildRealDcimchCatalog(): {
 
   const deptIdsWithDoctors = new Set(doctors.map((d) => d.departmentId));
   const departments = REAL_DEPARTMENTS.filter((d) => deptIdsWithDoctors.has(d.id));
+  const deptPriorityMap = new Map(departments.map((d, i) => [d.id, i]));
+
+  doctors.sort((a, b) => {
+    const pa = deptPriorityMap.get(a.departmentId) ?? 999;
+    const pb = deptPriorityMap.get(b.departmentId) ?? 999;
+    if (pa !== pb) return pa - pb;
+    return a.id.localeCompare(b.id, undefined, { numeric: true });
+  });
 
   return {
     departments,

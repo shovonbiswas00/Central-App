@@ -79,13 +79,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         ) : (
           <>
             <div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">
-                {lang === 'bn' ? 'পাবলিক ডিরেক্টরি মোড' : 'Public Directory Mode'}
+              <div className="text-base font-bold text-[#0F294A] dark:text-white">
+                {lang === 'bn' ? 'অ্যাডমিন প্যানেল' : 'Admin Management'}
               </div>
-              <div className="text-base font-bold text-[#0F294A] dark:text-white mt-0.5">
+              <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {lang === 'bn'
-                  ? 'ডাক্তার তালিকা, রুম ও তথ্য ব্যবস্থাপনার জন্য অ্যাডমিন লগইন করুন'
-                  : 'Sign in as Admin to edit doctors, off-dates, and hospital info'}
+                  ? 'ডাক্তার, শিডিউল ও তথ্য আপডেট'
+                  : 'Manage doctors, schedules & hospital info'}
               </div>
             </div>
             <button
@@ -189,13 +189,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         ) : (
           <div className="space-y-2.5 text-xs text-slate-600 dark:text-slate-300">
             <p>
-              {typeof window !== 'undefined' && window.self !== window.top
-                ? lang === 'bn'
-                  ? 'প্রিভিউ ফ্রেমের ভেতর থেকে Chrome অ্যাপ ইনস্টল করতে দেয় না। সরাসরি আপনার ফোনে ইনস্টল করতে AI Studio থেকে অ্যাপটি Publish/Share করে নতুন ট্যাবে Chrome দিয়ে খুলুন।'
-                  : 'Chrome blocks PWA installation inside an embedded preview frame. Publish/Share the app in AI Studio and open the Shared URL directly in Chrome on your phone.'
-                : lang === 'bn'
-                ? 'অ্যান্ড্রয়েড Chrome ব্রাউজারের ডানদিকের মেনু (⋮) থেকে "Add to Home screen" → "Install" নির্বাচন করুন। (দ্রষ্টব্য: ইনকগনিটো মোডে বা আন-পাবলিশড প্রাইভেট ডেভ-ইউআরএলে Chrome ইনস্টল অপশন বন্ধ রাখে—সর্বোত্তম ফলাফলের জন্য Share/Publish করা পাবলিক লিংক ব্যবহার করুন)।'
-                : 'Open Chrome menu (⋮) → "Add to Home screen" → "Install". Note: Chrome disables PWA installation in Incognito mode or inside embedded frames; use the published Shared URL in a normal Chrome tab.'}
+              {lang === 'bn'
+                ? 'অ্যান্ড্রয়েড Chrome মেনু (⋮) → "Add to Home screen" → "Install" নির্বাচন করুন।'
+                : 'Open Chrome menu (⋮) → "Add to Home screen" → "Install".'}
             </p>
             <a
               href={typeof window !== 'undefined' ? window.location.href : '/'}

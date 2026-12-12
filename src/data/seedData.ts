@@ -5,6 +5,8 @@ import {
   INITIAL_HOSPITAL_EXTENSIONS,
   INITIAL_HOSPITAL_FACILITIES,
   INITIAL_HOSPITAL_TEST_PRICES,
+  INITIAL_HOSPITAL_UNITS,
+  INITIAL_USG_SCHEDULES,
 } from './hospitalInfoData';
 
 export const HOSPITAL_LOGO_IMAGE = '/assets/aistudio/cbf36756-7d84-44a7-9377-97c4d92b200f_4d715d48.png';
@@ -60,13 +62,13 @@ export async function createInitialSeedSnapshot(): Promise<DatabaseSnapshot> {
 
   const activityLogs: ActivityLog[] = [
     {
-      id: 'log-init-v5',
+      id: 'log-init-v8',
       userId: 'usr-admin-1',
       username: 'admin',
       role: 'ADMIN',
       action: 'CREATE',
       entityType: 'SYSTEM',
-      entityId: 'seed-v5',
+      entityId: 'seed-v8',
       summaryBn: `DCIMCH পূর্ণাঙ্গ ডিরেক্টরি ও হসপিটাল তথ্য লোড করা হয়েছে (${catalog.doctors.length} জন ডাক্তার, ${catalog.departments.length}টি বিভাগ)`,
       summaryEn: `Loaded complete DCIMCH Doctor Directory & Hospital Info (${catalog.doctors.length} doctors across ${catalog.departments.length} departments)`,
       timestamp: new Date().toISOString(),
@@ -74,7 +76,7 @@ export async function createInitialSeedSnapshot(): Promise<DatabaseSnapshot> {
   ];
 
   return {
-    version: 5,
+    version: 8,
     exportedAt: new Date().toISOString(),
     users,
     departments: catalog.departments,
@@ -89,6 +91,8 @@ export async function createInitialSeedSnapshot(): Promise<DatabaseSnapshot> {
     hospitalFacilities: INITIAL_HOSPITAL_FACILITIES,
     hospitalExtensions: INITIAL_HOSPITAL_EXTENSIONS,
     hospitalTestPrices: INITIAL_HOSPITAL_TEST_PRICES,
+    hospitalUnits: INITIAL_HOSPITAL_UNITS,
+    usgSchedules: INITIAL_USG_SCHEDULES,
     activityLogs,
   };
 }

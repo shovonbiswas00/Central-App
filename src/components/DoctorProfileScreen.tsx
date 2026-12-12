@@ -9,6 +9,7 @@ import {
   Copy,
   MapPin,
   Phone,
+  Stethoscope,
   AlertTriangle,
 } from 'lucide-react';
 import { DatabaseSnapshot, Doctor, Language } from '../types';
@@ -99,9 +100,9 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
       {/* Live Today Availability & Leave Notice Banner */}
       <section
         className={`rounded-xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-          todayAvailability.source === 'LEAVE'
-            ? 'bg-amber-50 dark:bg-amber-950/35 border-amber-300 dark:border-amber-800 text-amber-950 dark:text-amber-100'
-            : todayAvailability.source === 'CANCELLED_OVERRIDE' || !doctor.isActive
+          todayAvailability.source === 'LEAVE' ||
+          todayAvailability.source === 'CANCELLED_OVERRIDE' ||
+          !doctor.isActive
             ? 'bg-red-50 dark:bg-red-950/35 border-red-300 dark:border-red-800 text-red-950 dark:text-red-100'
             : todayAvailability.isAvailable
             ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-300 dark:border-emerald-800 text-emerald-950 dark:text-emerald-100'
@@ -109,12 +110,14 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
         }`}
       >
         <div className="flex items-start gap-3">
-          {todayAvailability.source === 'LEAVE' ? (
-            <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+          {todayAvailability.source === 'LEAVE' ||
+          todayAvailability.source === 'CANCELLED_OVERRIDE' ||
+          !doctor.isActive ? (
+            <CalendarX className="w-5 h-5 text-red-600 dark:text-red-400 mt-0.5 shrink-0" />
           ) : todayAvailability.isAvailable ? (
             <CalendarCheck className="w-5 h-5 text-emerald-700 dark:text-emerald-400 mt-0.5 shrink-0" />
           ) : (
-            <CalendarX className="w-5 h-5 text-red-600 dark:text-red-400 mt-0.5 shrink-0" />
+            <CalendarX className="w-5 h-5 text-slate-500 dark:text-slate-400 mt-0.5 shrink-0" />
           )}
 
           <div className="space-y-0.5">
@@ -138,11 +141,18 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
                   .join(' , ')}
               </div>
             ) : (
-              (todayAvailability.reasonBn || todayAvailability.reasonEn) && (
-                <div className="text-xs sm:text-sm font-medium">
-                  {lang === 'bn' ? todayAvailability.reasonBn : todayAvailability.reasonEn}
-                </div>
-              )
+              <div className="text-xs sm:text-sm font-medium space-y-0.5">
+                {(todayAvailability.reasonBn || todayAvailability.reasonEn) && (
+                  <div>{lang === 'bn' ? todayAvailability.reasonBn : todayAvailability.reasonEn}</div>
+                )}
+                {todayAvailability.source === 'LEAVE' && todayAvailability.leaveEndDate && (
+                  <div className="font-mono-tabular text-xs opacity-90">
+                    {lang === 'bn' ? 'ছুটির সময়কাল: ' : 'Leave period: '}
+                    {formatDateReadable(todayAvailability.leaveStartDate || today, lang)} →{' '}
+                    {formatDateReadable(todayAvailability.leaveEndDate, lang)}
+                  </div>
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -152,23 +162,29 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
         </div>
       </section>
 
-      {/* Upcoming Leave Notice (even if doctor is available today) */}
+      {/* Active / Upcoming Leave Notice */}
       {activeOrUpcomingLeaves.length > 0 && (
-        <section className="rounded-xl border border-amber-200 dark:border-amber-900 bg-white dark:bg-slate-900 p-4 space-y-1.5">
-          <div className="flex items-center gap-2 text-xs font-bold text-amber-800 dark:text-amber-300">
+        <section className="rounded-xl border border-red-200 dark:border-red-900 bg-white dark:bg-slate-900 p-4 space-y-1.5">
+          <div className="flex items-center gap-2 text-xs font-bold text-red-700 dark:text-red-400">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>{t(lang, 'upcomingLeaveNotice')}</span>
           </div>
           <div className="space-y-1 pl-6 text-xs text-slate-700 dark:text-slate-300">
-            {activeOrUpcomingLeaves.map((lv) => (
-              <div key={lv.id}>
-                <span className="font-mono-tabular font-semibold">
-                  {lv.startDate} → {lv.endDate}
-                </span>
-                {' · '}
-                <span>{lang === 'bn' ? lv.reasonBn : lv.reasonEn}</span>
-              </div>
-            ))}
+            {activeOrUpcomingLeaves.map((lv) => {
+              const isCurrentlyActive = lv.startDate <= today && lv.endDate >= today;
+              return (
+                <div
+                  key={lv.id}
+                  className={isCurrentlyActive ? 'font-semibold text-red-700 dark:text-red-300' : ''}
+                >
+                  <span className="font-mono-tabular font-semibold">
+                    {lv.startDate} → {lv.endDate}
+                  </span>
+                  {' · '}
+                  <span>{lang === 'bn' ? lv.reasonBn : lv.reasonEn}</span>
+                </div>
+              );
+            })}
           </div>
         </section>
       )}
@@ -254,6 +270,30 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
                 </div>
               </div>
             </div>
+
+            {(doctor.treatedConditionsBn || doctor.treatedConditionsEn) && (
+              <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#0F294A] dark:text-teal-300">
+                  <Stethoscope className="w-4 h-4 shrink-0" />
+                  <span>{t(lang, 'treatedConditions')}</span>
+                </div>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm text-slate-800 dark:text-slate-200">
+                  {(lang === 'bn'
+                    ? doctor.treatedConditionsBn || doctor.treatedConditionsEn || ''
+                    : doctor.treatedConditionsEn || doctor.treatedConditionsBn || ''
+                  )
+                    .split(',')
+                    .map((item) => item.trim())
+                    .filter(Boolean)
+                    .map((condition, idx) => (
+                      <li key={idx} className="flex items-start gap-2 leading-snug">
+                        <Check className="w-4 h-4 text-teal-600 dark:text-teal-400 mt-0.5 shrink-0" />
+                        <span>{condition}</span>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            )}
           </div>
         </div>
 
@@ -324,10 +364,6 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
             </button>
           </div>
         </div>
-
-        <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
-          {t(lang, 'noAppointmentNotice')}
-        </p>
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -351,16 +387,30 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
             {formatDateReadable(checkDate, lang)}
           </div>
 
-          <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+          <div
+            className={`p-4 rounded-lg border space-y-2 ${
+              dateAvailability.source === 'LEAVE' ||
+              dateAvailability.source === 'CANCELLED_OVERRIDE' ||
+              dateAvailability.source === 'INACTIVE'
+                ? 'bg-red-50 dark:bg-red-950/35 border-red-300 dark:border-red-800'
+                : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800'
+            }`}
+          >
             <div className="flex items-center gap-2 text-sm font-bold">
               {dateAvailability.isAvailable ? (
                 <CalendarCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              ) : dateAvailability.source === 'LEAVE' ? (
-                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
               ) : (
                 <CalendarX className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
               )}
-              <span className="text-slate-900 dark:text-white">
+              <span
+                className={
+                  dateAvailability.source === 'LEAVE' ||
+                  dateAvailability.source === 'CANCELLED_OVERRIDE' ||
+                  dateAvailability.source === 'INACTIVE'
+                    ? 'text-red-800 dark:text-red-200'
+                    : 'text-slate-900 dark:text-white'
+                }
+              >
                 {dateAvailability.source === 'SPECIAL_OVERRIDE' && t(lang, 'statusSpecialOverride')}
                 {dateAvailability.source === 'REGULAR_SCHEDULE' && t(lang, 'statusRegularSchedule')}
                 {dateAvailability.source === 'LEAVE' && t(lang, 'statusOnLeave')}
@@ -393,7 +443,14 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
               </div>
             ) : (
               (dateAvailability.reasonBn || dateAvailability.reasonEn) && (
-                <p className="text-xs text-slate-600 dark:text-slate-400">
+                <p
+                  className={`text-xs ${
+                    dateAvailability.source === 'LEAVE' ||
+                    dateAvailability.source === 'CANCELLED_OVERRIDE'
+                      ? 'text-red-700 dark:text-red-300 font-medium'
+                      : 'text-slate-600 dark:text-slate-400'
+                  }`}
+                >
                   {lang === 'bn' ? dateAvailability.reasonBn : dateAvailability.reasonEn}
                 </p>
               )

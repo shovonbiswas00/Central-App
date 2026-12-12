@@ -108,11 +108,16 @@ export function resolveDoctorAvailabilityForDate(
     }
   }
 
-  // Priority 2: Doctor Leave
-  const activeLeave = doctorLeaves.find(
-    (l) => l.doctorId === doctor.id && date >= l.startDate && date <= l.endDate
-  );
+  // Priority 2: Doctor Leave (automatically reverts to normal once date > endDate)
+  const activeLeave = doctorLeaves.find((l) => {
+    const start = l.startDate;
+    const end = l.endDate && l.endDate >= start ? l.endDate : start;
+    return l.doctorId === doctor.id && date >= start && date <= end;
+  });
   if (activeLeave) {
+    const end = activeLeave.endDate && activeLeave.endDate >= activeLeave.startDate
+      ? activeLeave.endDate
+      : activeLeave.startDate;
     return {
       doctorId: doctor.id,
       date,
@@ -120,8 +125,10 @@ export function resolveDoctorAvailabilityForDate(
       isAvailable: false,
       source: 'LEAVE',
       slots: [],
-      reasonBn: activeLeave.reasonBn || 'ডাক্তার ছুটিতে আছেন',
-      reasonEn: activeLeave.reasonEn || 'Doctor is on leave',
+      leaveStartDate: activeLeave.startDate,
+      leaveEndDate: end,
+      reasonBn: activeLeave.reasonBn || 'ডাক্তার ছুটিতে আছেন — চেম্বার বন্ধ',
+      reasonEn: activeLeave.reasonEn || 'Doctor is on leave — Chamber closed',
     };
   }
 

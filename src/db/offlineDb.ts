@@ -3,6 +3,8 @@ import {
   INITIAL_HOSPITAL_EXTENSIONS,
   INITIAL_HOSPITAL_FACILITIES,
   INITIAL_HOSPITAL_TEST_PRICES,
+  INITIAL_HOSPITAL_UNITS,
+  INITIAL_USG_SCHEDULES,
 } from '../data/hospitalInfoData';
 import {
   ActivityLog,
@@ -23,7 +25,7 @@ import { verifyPassword } from '../utils/crypto';
 
 const DB_NAME = 'DCIMCH_Offline_DB';
 const DB_VERSION = 1;
-const CURRENT_DATA_VERSION = 6;
+const CURRENT_DATA_VERSION = 8;
 const STORE_KEY = 'snapshot_v1';
 const OBJECT_STORE = 'directory_state';
 const AUTO_BACKUP_KEY = 'dcimch_auto_backup_v1';
@@ -266,11 +268,122 @@ export async function initializeOfflineDatabase(): Promise<DatabaseSnapshot> {
       deptIdsWithDoctors.has(spec.departmentId)
     );
 
+    if (prevVersion < 7) {
+      const seedByDept = new Map<string, Doctor>();
+      seed.doctors.forEach((sd) => {
+        if (!seedByDept.has(sd.departmentId)) {
+          seedByDept.set(sd.departmentId, sd);
+        }
+      });
+
+      nextDoctors = nextDoctors.map((doc) => {
+        const matched =
+          seedByName.get(doc.nameEn.trim().toLowerCase()) ||
+          seedByDept.get(doc.departmentId);
+
+        const cleanNoteBn =
+          doc.notesBn &&
+          (doc.notesBn.includes('Present S.emnail') ||
+            doc.notesBn.includes('No Free Champ') ||
+            doc.notesBn.startsWith('কর্মস্থল:'))
+            ? ''
+            : doc.notesBn;
+        const cleanNoteEn =
+          doc.notesEn &&
+          (doc.notesEn.includes('Present S.emnail') ||
+            doc.notesEn.includes('No Free Champ') ||
+            doc.notesEn.startsWith('Work Place:'))
+            ? ''
+            : doc.notesEn;
+
+        return {
+          ...doc,
+          treatedConditionsBn:
+            doc.treatedConditionsBn || matched?.treatedConditionsBn || '',
+          treatedConditionsEn:
+            doc.treatedConditionsEn || matched?.treatedConditionsEn || '',
+          notesBn: cleanNoteBn,
+          notesEn: cleanNoteEn,
+        };
+      });
+    }
+
+    let migratedDepartments = prunedDepartments.length > 0 ? prunedDepartments : seed.departments;
+
+    if (prevVersion < 8) {
+      // Apply first-priority department order & bilingual "English (বাংলা)" names
+      const seedDeptById = new Map(seed.departments.map((d, idx) => [d.id, { dept: d, order: idx }]));
+      migratedDepartments = [...migratedDepartments]
+        .map((d) => {
+          const matched = seedDeptById.get(d.id);
+          return matched ? { ...d, nameBn: matched.dept.nameBn, nameEn: matched.dept.nameEn } : d;
+        })
+        .sort((a, b) => {
+          const oa = seedDeptById.get(a.id)?.order ?? 999;
+          const ob = seedDeptById.get(b.id)?.order ?? 999;
+          return oa - ob;
+        });
+
+      const deptPriorityMap = new Map(migratedDepartments.map((d, idx) => [d.id, idx]));
+      const seedByDept = new Map<string, Doctor>();
+      seed.doctors.forEach((sd) => {
+        if (!seedByDept.has(sd.departmentId)) {
+          seedByDept.set(sd.departmentId, sd);
+        }
+      });
+
+      nextDoctors = nextDoctors
+        .map((doc) => {
+          const matched =
+            seedByName.get(doc.nameEn.trim().toLowerCase()) ||
+            seedByDept.get(doc.departmentId);
+          return {
+            ...doc,
+            treatedConditionsBn: matched?.treatedConditionsBn || doc.treatedConditionsBn || '',
+            treatedConditionsEn: matched?.treatedConditionsEn || doc.treatedConditionsEn || '',
+          };
+        })
+        .sort((a, b) => {
+          const pa = deptPriorityMap.get(a.departmentId) ?? 999;
+          const pb = deptPriorityMap.get(b.departmentId) ?? 999;
+          if (pa !== pb) return pa - pb;
+          return a.id.localeCompare(b.id, undefined, { numeric: true });
+        });
+    }
+
+    // Merge new v8 emergency/building IP extensions and test prep rules without wiping admin additions
+    const existingExtensions = existing.hospitalExtensions || [];
+    const existingExtIds = new Set(existingExtensions.map((e) => e.id));
+    const mergedExtensions =
+      prevVersion < 8
+        ? [
+            ...INITIAL_HOSPITAL_EXTENSIONS.map(
+              (seedExt) => existingExtensions.find((e) => e.id === seedExt.id) || seedExt
+            ),
+            ...existingExtensions.filter(
+              (e) => !INITIAL_HOSPITAL_EXTENSIONS.some((s) => s.id === e.id)
+            ),
+          ]
+        : existingExtensions.length > 0
+        ? existingExtensions
+        : seed.hospitalExtensions;
+    void existingExtIds;
+
+    const existingTests = existing.hospitalTestPrices || [];
+    const isLegacyTestDefaults =
+      prevVersion < 8 &&
+      existingTests.length > 0 &&
+      existingTests.every((tp) => !tp.prepRulesBn && !tp.prepRulesEn);
+    const mergedTestPrices =
+      isLegacyTestDefaults || existingTests.length === 0
+        ? seed.hospitalTestPrices
+        : existingTests;
+
     const migrated: DatabaseSnapshot = {
       ...existing,
       version: CURRENT_DATA_VERSION,
       users: nextUsers,
-      departments: prunedDepartments.length > 0 ? prunedDepartments : seed.departments,
+      departments: migratedDepartments,
       specialists: prunedSpecialists,
       doctors: nextDoctors,
       weeklySchedules: nextSchedules,
@@ -279,14 +392,16 @@ export async function initializeOfflineDatabase(): Promise<DatabaseSnapshot> {
         existing.hospitalFacilities && existing.hospitalFacilities.length > 0
           ? existing.hospitalFacilities
           : seed.hospitalFacilities,
-      hospitalExtensions:
-        existing.hospitalExtensions && existing.hospitalExtensions.length > 0
-          ? existing.hospitalExtensions
-          : seed.hospitalExtensions,
-      hospitalTestPrices:
-        existing.hospitalTestPrices && existing.hospitalTestPrices.length > 0
-          ? existing.hospitalTestPrices
-          : seed.hospitalTestPrices,
+      hospitalExtensions: mergedExtensions,
+      hospitalTestPrices: mergedTestPrices,
+      hospitalUnits:
+        existing.hospitalUnits && existing.hospitalUnits.length > 0
+          ? existing.hospitalUnits
+          : seed.hospitalUnits,
+      usgSchedules:
+        existing.usgSchedules && existing.usgSchedules.length > 0
+          ? existing.usgSchedules
+          : seed.usgSchedules,
     };
     await writeSnapshotToIDB(migrated);
     return migrated;
@@ -415,6 +530,14 @@ export async function restoreSnapshotFromJson(
       Array.isArray(candidate.hospitalTestPrices) && candidate.hospitalTestPrices.length > 0
         ? candidate.hospitalTestPrices
         : INITIAL_HOSPITAL_TEST_PRICES,
+    hospitalUnits:
+      Array.isArray(candidate.hospitalUnits) && candidate.hospitalUnits.length > 0
+        ? candidate.hospitalUnits
+        : INITIAL_HOSPITAL_UNITS,
+    usgSchedules:
+      Array.isArray(candidate.usgSchedules) && candidate.usgSchedules.length > 0
+        ? candidate.usgSchedules
+        : INITIAL_USG_SCHEDULES,
     activityLogs: candidate.activityLogs || [],
   };
 
@@ -432,8 +555,8 @@ export async function restoreSnapshotFromJson(
 export function buildDoctorsCsv(snapshot: DatabaseSnapshot, lang: Language): string {
   const headers =
     lang === 'bn'
-      ? ['ডাক্তার আইডি', 'শিফট', 'নাম (বাংলা)', 'নাম (ইংরেজি)', 'বিভাগ', 'বিশেষজ্ঞ', 'ডিগ্রি', 'কর্মস্থল', 'ভিজিট ফি', 'পদবি', 'ভবন', 'লিফট / লেভেল', 'রুম', 'সিরিয়াল নম্বর', 'উপস্থিতিতে সিরিয়াল', 'একই দিনে সিরিয়াল', 'অগ্রিম সিরিয়াল', 'সক্রিয়']
-      : ['Doctor ID', 'Shift', 'Name (Bangla)', 'Name (English)', 'Department', 'Specialist', 'Degrees', 'Work Place', 'Fresh Visit', 'Designation', 'Building', 'Level', 'Room', 'Serial Phone', 'Walk-in Serial', 'Same-Day Serial', 'Advance Serial', 'Active'];
+      ? ['ডাক্তার আইডি', 'শিফট', 'নাম (বাংলা)', 'নাম (ইংরেজি)', 'বিভাগ', 'বিশেষজ্ঞ', 'যেসব রোগের চিকিৎসা করেন', 'ডিগ্রি', 'কর্মস্থল', 'ভিজিট ফি', 'পদবি', 'ভবন', 'লিফট / লেভেল', 'রুম', 'সিরিয়াল নম্বর', 'উপস্থিতিতে সিরিয়াল', 'একই দিনে সিরিয়াল', 'অগ্রিম সিরিয়াল', 'সক্রিয়']
+      : ['Doctor ID', 'Shift', 'Name (Bangla)', 'Name (English)', 'Department', 'Specialist', 'Treated Conditions', 'Degrees', 'Work Place', 'Fresh Visit', 'Designation', 'Building', 'Level', 'Room', 'Serial Phone', 'Walk-in Serial', 'Same-Day Serial', 'Advance Serial', 'Active'];
 
   const escapeCsv = (val: string | number | boolean) => {
     const s = String(val ?? '');
@@ -454,6 +577,7 @@ export function buildDoctorsCsv(snapshot: DatabaseSnapshot, lang: Language): str
       doc.nameEn,
       lang === 'bn' ? dept?.nameBn || '' : dept?.nameEn || '',
       lang === 'bn' ? spec?.titleBn || '' : spec?.titleEn || '',
+      lang === 'bn' ? doc.treatedConditionsBn || '' : doc.treatedConditionsEn || '',
       doc.degrees,
       doc.workPlace || '',
       doc.freshVisitFee || '',

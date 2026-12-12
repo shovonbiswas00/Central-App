@@ -178,10 +178,17 @@ export const ScheduleExplorerScreen: React.FC<ScheduleExplorerScreenProps> = ({
       ) : (
         <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {scheduleItems.map(({ doc, dept, bld, groupedRanges, availability }) => (
+            {scheduleItems.map(({ doc, dept, bld, groupedRanges, availability }) => {
+              const isLeaveOrCancelled =
+                availability.source === 'LEAVE' || availability.source === 'CANCELLED_OVERRIDE';
+              return (
               <div
                 key={doc.id}
-                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                className={`p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors ${
+                  isLeaveOrCancelled
+                    ? 'bg-red-50/75 dark:bg-red-950/25 hover:bg-red-50 dark:hover:bg-red-950/35'
+                    : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                }`}
               >
                 <div
                   role="button"
@@ -198,7 +205,13 @@ export const ScheduleExplorerScreen: React.FC<ScheduleExplorerScreenProps> = ({
                   <DoctorAvatar doctor={doc} size="sm" />
                   <div className="min-w-0">
                     <div className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono-tabular font-semibold text-[#0F294A] dark:text-teal-300">
+                      <span
+                        className={`font-mono-tabular font-semibold ${
+                          isLeaveOrCancelled
+                            ? 'text-red-700 dark:text-red-400'
+                            : 'text-[#0B2545] dark:text-teal-300'
+                        }`}
+                      >
                         {doc.doctorCode}
                       </span>
                       {dept && (
@@ -220,7 +233,13 @@ export const ScheduleExplorerScreen: React.FC<ScheduleExplorerScreenProps> = ({
                         </>
                       )}
                     </div>
-                    <div className="text-sm sm:text-base font-bold text-[#0F294A] dark:text-white truncate mt-0.5">
+                    <div
+                      className={`text-sm sm:text-base font-bold truncate mt-0.5 ${
+                        isLeaveOrCancelled
+                          ? 'text-red-900 dark:text-red-200'
+                          : 'text-[#0B2545] dark:text-white'
+                      }`}
+                    >
                       {lang === 'bn' ? doc.nameBn : doc.nameEn}
                     </div>
                     <div className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
@@ -247,13 +266,32 @@ export const ScheduleExplorerScreen: React.FC<ScheduleExplorerScreenProps> = ({
                       </div>
                     ) : (
                       <div>
-                        <div className="text-xs font-semibold text-amber-700 dark:text-amber-400">
-                          {availability.source === 'LEAVE' && t(lang, 'statusOnLeave')}
+                        <div
+                          className={`text-xs font-bold ${
+                            isLeaveOrCancelled
+                              ? 'text-red-700 dark:text-red-400'
+                              : 'text-slate-500 dark:text-slate-400'
+                          }`}
+                        >
+                          {availability.source === 'LEAVE' && (
+                            <>
+                              {t(lang, 'statusOnLeave')}
+                              {availability.leaveEndDate
+                                ? ` (${lang === 'bn' ? 'পর্যন্ত: ' : 'Until: '}${availability.leaveEndDate})`
+                                : ''}
+                            </>
+                          )}
                           {availability.source === 'CANCELLED_OVERRIDE' && t(lang, 'statusCancelled')}
                           {availability.source === 'NO_SCHEDULE' && t(lang, 'statusNoSchedule')}
                         </div>
                         {(availability.reasonBn || availability.reasonEn) && (
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 max-w-xs truncate">
+                          <div
+                            className={`text-[11px] max-w-xs truncate ${
+                              isLeaveOrCancelled
+                                ? 'text-red-600 dark:text-red-300'
+                                : 'text-slate-500 dark:text-slate-400'
+                            }`}
+                          >
                             {lang === 'bn' ? availability.reasonBn : availability.reasonEn}
                           </div>
                         )}
@@ -270,7 +308,8 @@ export const ScheduleExplorerScreen: React.FC<ScheduleExplorerScreenProps> = ({
                   </a>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
