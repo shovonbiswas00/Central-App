@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Calendar, ChevronDown, ChevronUp, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { DatabaseSnapshot, Language } from '../types';
-import { DAY_NAMES, formatDateReadable, localizeNumber, t } from '../i18n/translations';
+import { DAY_NAMES, localizeNumber, t } from '../i18n/translations';
 import { getTodayIsoDate, resolveDoctorAvailabilityForDate } from '../utils/scheduleEngine';
 import { buildSearchContext, QUICK_SEARCH_TOPICS, scoreDoctorMatch } from '../utils/doctorSearch';
 import { DoctorCard } from './DoctorCard';
@@ -25,11 +25,10 @@ export const DoctorSearchScreen: React.FC<DoctorSearchScreenProps> = ({
 }) => {
   const today = getTodayIsoDate();
   const [nameQuery, setNameQuery] = useState(initialQuery);
-  const [selectedDate, setSelectedDate] = useState(today);
   const [dayFilter, setDayFilter] = useState<string>('ALL');
-  const [onlyAvailableOnDate, setOnlyAvailableOnDate] = useState(initialAvailableToday);
+  const [onlyAvailableToday, setOnlyAvailableToday] = useState(initialAvailableToday);
 
-  // Secondary "Others Filter" group (Shift, Specialist, Building, Floor)
+  // Secondary "Others Filter" group (Specialist, Building, Floor)
   const [showOthersFilter, setShowOthersFilter] = useState(false);
   const [departmentId, setDepartmentId] = useState(initialDepartmentId || 'ALL');
   const [shiftFilter, setShiftFilter] = useState<'ALL' | 'MORNING' | 'EVENING'>('ALL');
@@ -46,8 +45,6 @@ export const DoctorSearchScreen: React.FC<DoctorSearchScreenProps> = ({
       setDepartmentId(initialDepartmentId);
     }
   }, [initialDepartmentId]);
-
-  const effectiveDate = selectedDate || today;
 
   const searchCtx = useMemo(
     () => buildSearchContext(snapshot.departments, snapshot.specialists, snapshot.buildings),
@@ -81,12 +78,11 @@ export const DoctorSearchScreen: React.FC<DoctorSearchScreenProps> = ({
 
   const activeOthersFilterCount = useMemo(() => {
     let count = 0;
-    if (shiftFilter !== 'ALL') count++;
     if (specialistId !== 'ALL') count++;
     if (buildingId !== 'ALL') count++;
     if (floorFilter !== 'ALL') count++;
     return count;
-  }, [shiftFilter, specialistId, buildingId, floorFilter]);
+  }, [specialistId, buildingId, floorFilter]);
 
   const results = useMemo(() => {
     const q = nameQuery.trim();
@@ -127,13 +123,13 @@ export const DoctorSearchScreen: React.FC<DoctorSearchScreenProps> = ({
 
         const availability = resolveDoctorAvailabilityForDate(
           doc,
-          effectiveDate,
+          today,
           snapshot.weeklySchedules,
           snapshot.doctorLeaves,
           snapshot.scheduleOverrides
         );
 
-        if (onlyAvailableOnDate && !availability.isAvailable) return null;
+        if (onlyAvailableToday && !availability.isAvailable) return null;
 
         return { doc, availability, score };
       })
@@ -162,20 +158,19 @@ export const DoctorSearchScreen: React.FC<DoctorSearchScreenProps> = ({
     floorFilter,
     shiftFilter,
     dayFilter,
-    effectiveDate,
-    onlyAvailableOnDate,
+    today,
+    onlyAvailableToday,
   ]);
 
   const resetAll = () => {
     setNameQuery('');
-    setSelectedDate(today);
     setDayFilter('ALL');
     setDepartmentId('ALL');
     setSpecialistId('ALL');
     setShiftFilter('ALL');
     setBuildingId('ALL');
     setFloorFilter('ALL');
-    setOnlyAvailableOnDate(false);
+    setOnlyAvailableToday(false);
   };
 
   return (
@@ -197,7 +192,7 @@ export const DoctorSearchScreen: React.FC<DoctorSearchScreenProps> = ({
         </button>
       </div>
 
-      {/* Primary Search Panel: Doctor Name/Disease, Department, Date, Day */}
+      {/* Primary Search Panel: Doctor Name/Disease, Department, Day, Shift */}
       <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5">
           {/* 1. Doctor Name / Disease / Symptom */}
@@ -251,24 +246,8 @@ export const DoctorSearchScreen: React.FC<DoctorSearchScreenProps> = ({
             </select>
           </div>
 
-          {/* 3. Date Picker */}
+          {/* 3. Day Selector */}
           <div className="lg:col-span-3">
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
-              {t(lang, 'selectDate')}
-            </label>
-            <div className="relative">
-              <Calendar className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="date"
-                value={effectiveDate}
-                onChange={(e) => setSelectedDate(e.target.value || today)}
-                className="w-full min-h-[44px] pl-10 pr-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm font-mono-tabular text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0B2545] dark:focus:ring-teal-500"
-              />
-            </div>
-          </div>
-
-          {/* 4. Day Selector */}
-          <div className="lg:col-span-2">
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
               {t(lang, 'dayOfWeek')}
             </label>
@@ -285,6 +264,22 @@ export const DoctorSearchScreen: React.FC<DoctorSearchScreenProps> = ({
                     : `${DAY_NAMES[dayIdx].en} (${DAY_NAMES[dayIdx].shortBn})`}
                 </option>
               ))}
+            </select>
+          </div>
+
+          {/* 4. Shift Selector */}
+          <div className="lg:col-span-2">
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+              {t(lang, 'shift')}
+            </label>
+            <select
+              value={shiftFilter}
+              onChange={(e) => setShiftFilter(e.target.value as 'ALL' | 'MORNING' | 'EVENING')}
+              className="w-full min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0B2545] dark:focus:ring-teal-500"
+            >
+              <option value="ALL">{lang === 'bn' ? 'সব শিফট' : 'All Shifts'}</option>
+              <option value="MORNING">{lang === 'bn' ? 'সকাল (Morning)' : 'Morning'}</option>
+              <option value="EVENING">{lang === 'bn' ? 'বিকাল ও সন্ধ্যা (Evening)' : 'Evening'}</option>
             </select>
           </div>
         </div>
@@ -310,33 +305,18 @@ export const DoctorSearchScreen: React.FC<DoctorSearchScreenProps> = ({
           })}
         </div>
 
-        {/* Availability Toggles + Others Filter Toggle */}
+        {/* Availability Toggle + Others Filter Toggle */}
         <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2.5">
           <button
             type="button"
-            onClick={() => {
-              setSelectedDate(today);
-              setOnlyAvailableOnDate((prev) => !(prev && effectiveDate === today));
-            }}
+            onClick={() => setOnlyAvailableToday((prev) => !prev)}
             className={`min-h-[40px] px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
-              onlyAvailableOnDate && effectiveDate === today
+              onlyAvailableToday
                 ? 'bg-[#0B2545] text-white dark:bg-teal-600'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
             }`}
           >
             {t(lang, 'onlyAvailableToday')}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setOnlyAvailableOnDate((prev) => !prev)}
-            className={`min-h-[40px] px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
-              onlyAvailableOnDate && effectiveDate !== today
-                ? 'bg-teal-700 text-white'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-            }`}
-          >
-            {t(lang, 'onlyAvailableOnDate')} ({formatDateReadable(effectiveDate, lang)})
           </button>
 
           <button
@@ -367,23 +347,9 @@ export const DoctorSearchScreen: React.FC<DoctorSearchScreenProps> = ({
           </span>
         </div>
 
-        {/* Collapsible "Others Filter" Panel (Shift, Specialist, Building, Floor) */}
+        {/* Collapsible "Others Filter" Panel (Specialist, Building, Floor) */}
         {showOthersFilter && (
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
-                {t(lang, 'shift')}
-              </label>
-              <select
-                value={shiftFilter}
-                onChange={(e) => setShiftFilter(e.target.value as 'ALL' | 'MORNING' | 'EVENING')}
-                className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100"
-              >
-                <option value="ALL">{lang === 'bn' ? 'সব শিফট' : 'All Shifts'}</option>
-                <option value="MORNING">{lang === 'bn' ? 'সকাল (Morning)' : 'Morning'}</option>
-                <option value="EVENING">{lang === 'bn' ? 'বিকাল ও সন্ধ্যা (Evening)' : 'Evening'}</option>
-              </select>
-            </div>
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
 
             <div>
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">

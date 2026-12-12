@@ -10,7 +10,7 @@ import {
   WeeklySchedule,
 } from '../types';
 import { DAY_NAMES, formatDateReadable, formatTime12h, localizeNumber, t } from '../i18n/translations';
-import { formatDayRange, groupWeeklySchedules } from '../utils/scheduleEngine';
+import { addDaysIsoDate, formatDayRange, groupWeeklySchedules } from '../utils/scheduleEngine';
 import { DoctorAvatar } from './DoctorAvatar';
 
 interface DoctorCardProps {
@@ -69,12 +69,7 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
       return (
         <span className="inline-flex items-center gap-1.5 text-xs font-bold text-red-700 dark:text-red-400">
           <CalendarX className="w-3.5 h-3.5 shrink-0" />
-          <span>
-            {t(lang, 'statusOnLeave')}
-            {availability.leaveEndDate
-              ? ` (${lang === 'bn' ? 'পর্যন্ত: ' : 'Until: '}${formatDateReadable(availability.leaveEndDate, lang)})`
-              : ''}
-          </span>
+          <span>{t(lang, 'statusOnLeave')}</span>
         </span>
       );
     }
@@ -201,6 +196,26 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
             </div>
           ) : (
             <>
+              {availability.source === 'LEAVE' && availability.leaveStartDate && availability.leaveEndDate && (
+                <div className="rounded-lg bg-red-100/80 dark:bg-red-950/60 border border-red-200 dark:border-red-900 px-2.5 py-1.5 text-[11px] text-red-800 dark:text-red-200 space-y-0.5">
+                  <div>
+                    <span className="font-semibold">
+                      {lang === 'bn' ? 'ছুটিতে গেছেন: ' : 'On Leave From: '}
+                    </span>
+                    <span className="font-mono-tabular">
+                      {formatDateReadable(availability.leaveStartDate, lang)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="font-semibold">
+                      {lang === 'bn' ? 'আসবেন: ' : 'Returns: '}
+                    </span>
+                    <span className="font-mono-tabular font-bold">
+                      {formatDateReadable(addDaysIsoDate(availability.leaveEndDate, 1), lang)}
+                    </span>
+                  </div>
+                </div>
+              )}
               {(availability.reasonBn || availability.reasonEn) && (
                 <p
                   className={`text-xs font-medium line-clamp-2 ${

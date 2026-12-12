@@ -10,6 +10,7 @@ import {
   Info,
   Search,
   Settings,
+  Sparkles,
   WifiOff,
 } from 'lucide-react';
 import { HOSPITAL_LOGO_IMAGE } from './data/seedData';
@@ -26,6 +27,7 @@ import { ScheduleExplorerScreen } from './components/ScheduleExplorerScreen';
 import { InformationScreen } from './components/InformationScreen';
 import { SettingsScreen } from './components/SettingsScreen';
 import { AdminConsole } from './components/admin/AdminConsole';
+import { AiAssistantModal } from './components/AiAssistantModal';
 
 type ActiveView =
   | 'HOME'
@@ -59,6 +61,7 @@ export default function App() {
     deptId?: string;
     availableToday?: boolean;
   }>({ query: '' });
+  const [assistantOpen, setAssistantOpen] = useState(false);
 
   const isOnline = useOnlineStatus();
 
@@ -288,6 +291,25 @@ export default function App() {
           />
         )}
       </main>
+
+      {/* Floating AI Assistant Trigger */}
+      <button
+        type="button"
+        onClick={() => setAssistantOpen(true)}
+        aria-label={lang === 'bn' ? 'AI অ্যাসিস্ট্যান্ট' : 'AI Assistant'}
+        className="fixed bottom-16 right-4 md:bottom-6 md:right-6 z-40 min-h-[46px] px-4 py-2.5 rounded-xl bg-[#0B2545] hover:bg-[#153660] dark:bg-teal-600 dark:hover:bg-teal-500 text-white shadow-lg border border-white/15 text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors"
+      >
+        <Sparkles className="w-4 h-4 text-teal-300 dark:text-white shrink-0" />
+        <span>{lang === 'bn' ? 'AI অ্যাসিস্ট্যান্ট' : 'AI Assistant'}</span>
+      </button>
+
+      <AiAssistantModal
+        open={assistantOpen}
+        onClose={() => setAssistantOpen(false)}
+        snapshot={snapshot}
+        lang={lang}
+        isOnline={isOnline}
+      />
 
       {/* Clean 5-Tab Mobile Bottom Navigation Bar */}
       <nav

@@ -21,6 +21,7 @@ import {
   t,
 } from '../i18n/translations';
 import {
+  addDaysIsoDate,
   formatDayRange,
   getTodayIsoDate,
   groupWeeklySchedules,
@@ -141,17 +142,34 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
                   .join(' , ')}
               </div>
             ) : (
-              <div className="text-xs sm:text-sm font-medium space-y-0.5">
+              <div className="text-xs sm:text-sm font-medium space-y-1">
                 {(todayAvailability.reasonBn || todayAvailability.reasonEn) && (
                   <div>{lang === 'bn' ? todayAvailability.reasonBn : todayAvailability.reasonEn}</div>
                 )}
-                {todayAvailability.source === 'LEAVE' && todayAvailability.leaveEndDate && (
-                  <div className="font-mono-tabular text-xs opacity-90">
-                    {lang === 'bn' ? 'ছুটির সময়কাল: ' : 'Leave period: '}
-                    {formatDateReadable(todayAvailability.leaveStartDate || today, lang)} →{' '}
-                    {formatDateReadable(todayAvailability.leaveEndDate, lang)}
-                  </div>
-                )}
+                {todayAvailability.source === 'LEAVE' &&
+                  todayAvailability.leaveStartDate &&
+                  todayAvailability.leaveEndDate && (
+                    <div className="pt-1 flex flex-wrap gap-x-5 gap-y-1 text-xs font-semibold">
+                      <span>
+                        {lang === 'bn' ? 'কবে ছুটিতে গেছেন: ' : 'Leave Started: '}
+                        <span className="font-mono-tabular">
+                          {formatDateReadable(todayAvailability.leaveStartDate, lang)}
+                        </span>
+                      </span>
+                      <span>
+                        {lang === 'bn' ? 'ছুটি শেষ: ' : 'Leave Ends: '}
+                        <span className="font-mono-tabular">
+                          {formatDateReadable(todayAvailability.leaveEndDate, lang)}
+                        </span>
+                      </span>
+                      <span>
+                        {lang === 'bn' ? 'পুনরায় আসবেন: ' : 'Expected Return: '}
+                        <span className="font-mono-tabular underline underline-offset-2">
+                          {formatDateReadable(addDaysIsoDate(todayAvailability.leaveEndDate, 1), lang)}
+                        </span>
+                      </span>
+                    </div>
+                  )}
               </div>
             )}
           </div>
@@ -169,19 +187,28 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>{t(lang, 'upcomingLeaveNotice')}</span>
           </div>
-          <div className="space-y-1 pl-6 text-xs text-slate-700 dark:text-slate-300">
+          <div className="space-y-1.5 pl-6 text-xs text-slate-700 dark:text-slate-300">
             {activeOrUpcomingLeaves.map((lv) => {
-              const isCurrentlyActive = lv.startDate <= today && lv.endDate >= today;
+              const end = lv.endDate && lv.endDate >= lv.startDate ? lv.endDate : lv.startDate;
+              const returnDate = addDaysIsoDate(end, 1);
+              const isCurrentlyActive = lv.startDate <= today && end >= today;
               return (
                 <div
                   key={lv.id}
                   className={isCurrentlyActive ? 'font-semibold text-red-700 dark:text-red-300' : ''}
                 >
-                  <span className="font-mono-tabular font-semibold">
-                    {lv.startDate} → {lv.endDate}
-                  </span>
-                  {' · '}
-                  <span>{lang === 'bn' ? lv.reasonBn : lv.reasonEn}</span>
+                  <div>
+                    <span>{lang === 'bn' ? 'ছুটিতে গেছেন: ' : 'Leave From: '}</span>
+                    <span className="font-mono-tabular">{formatDateReadable(lv.startDate, lang)}</span>
+                    {' · '}
+                    <span>{lang === 'bn' ? 'আসবেন: ' : 'Returns: '}</span>
+                    <span className="font-mono-tabular font-bold">{formatDateReadable(returnDate, lang)}</span>
+                  </div>
+                  {(lv.reasonBn || lv.reasonEn) && (
+                    <div className="opacity-85">
+                      {lang === 'bn' ? lv.reasonBn : lv.reasonEn}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -442,18 +469,38 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
                 })}
               </div>
             ) : (
-              (dateAvailability.reasonBn || dateAvailability.reasonEn) && (
-                <p
-                  className={`text-xs ${
-                    dateAvailability.source === 'LEAVE' ||
-                    dateAvailability.source === 'CANCELLED_OVERRIDE'
-                      ? 'text-red-700 dark:text-red-300 font-medium'
-                      : 'text-slate-600 dark:text-slate-400'
-                  }`}
-                >
-                  {lang === 'bn' ? dateAvailability.reasonBn : dateAvailability.reasonEn}
-                </p>
-              )
+              <div className="space-y-1 text-xs">
+                {dateAvailability.source === 'LEAVE' &&
+                  dateAvailability.leaveStartDate &&
+                  dateAvailability.leaveEndDate && (
+                    <div className="text-red-800 dark:text-red-200 font-semibold space-y-0.5">
+                      <div>
+                        {lang === 'bn' ? 'ছুটিতে গেছেন: ' : 'Leave Started: '}
+                        <span className="font-mono-tabular">
+                          {formatDateReadable(dateAvailability.leaveStartDate, lang)}
+                        </span>
+                      </div>
+                      <div>
+                        {lang === 'bn' ? 'পুনরায় আসবেন: ' : 'Returns: '}
+                        <span className="font-mono-tabular font-bold">
+                          {formatDateReadable(addDaysIsoDate(dateAvailability.leaveEndDate, 1), lang)}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                {(dateAvailability.reasonBn || dateAvailability.reasonEn) && (
+                  <p
+                    className={
+                      dateAvailability.source === 'LEAVE' ||
+                      dateAvailability.source === 'CANCELLED_OVERRIDE'
+                        ? 'text-red-700 dark:text-red-300 font-medium'
+                        : 'text-slate-600 dark:text-slate-400'
+                    }
+                  >
+                    {lang === 'bn' ? dateAvailability.reasonBn : dateAvailability.reasonEn}
+                  </p>
+                )}
+              </div>
             )}
           </div>
 
