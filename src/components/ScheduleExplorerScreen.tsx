@@ -276,7 +276,9 @@ export const ScheduleExplorerScreen: React.FC<ScheduleExplorerScreenProps> = ({
                           {availability.source === 'LEAVE' && (
                             <>
                               {t(lang, 'statusOnLeave')}
-                              {availability.leaveEndDate
+                              {availability.isIndefiniteLeave
+                                ? ` (${t(lang, 'untilFurtherNotice')})`
+                                : availability.leaveEndDate
                                 ? ` (${lang === 'bn' ? 'পর্যন্ত: ' : 'Until: '}${availability.leaveEndDate})`
                                 : ''}
                             </>

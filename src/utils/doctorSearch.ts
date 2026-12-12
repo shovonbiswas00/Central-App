@@ -42,6 +42,7 @@ const MEDICAL_SYNONYM_GROUPS: string[][] = [
   ['cancer', 'oncology', 'tumor', 'chemo', 'chemotherapy', 'blood', 'haematology', 'hematology', 'anemia', 'thalassemia', 'leukemia', 'ক্যান্সার', 'টিউমার', 'কেমো', 'রক্ত', 'রক্তশূন্যতা', 'রক্তস্বল্পতা', 'থ্যালাসেমিয়া'],
   ['burn', 'plastic', 'scar', 'cleft', 'cosmetic', 'varicose', 'vascular', 'পোড়া', 'প্লাস্টিক', 'দাগ', 'ভেরিকোজ', 'রক্তনালী'],
   ['fever', 'dengue', 'typhoid', 'chikungunya', 'medicine', 'জ্বর', 'ডেঙ্গু', 'টাইফয়েড', 'চিকুনগুনিয়া', 'মেডিসিন', 'দুর্বলতা', 'jor'],
+  ['nutrition', 'diet', 'dietitian', 'food', 'obesity', 'weight', 'পুষ্টি', 'খাদ্য', 'ডায়েট', 'ওজন', 'পুষ্টিবিদ'],
 ];
 
 function getTokenVariants(token: string): string[] {
@@ -119,7 +120,7 @@ export function scoreDoctorMatch(
     `${dept?.nameBn || ''} ${dept?.nameEn || ''} ${dept?.descriptionBn || ''} ${dept?.descriptionEn || ''} ${spec?.titleBn || ''} ${spec?.titleEn || ''}`
   );
   const detailsHay = normalizeSearchText(
-    `${doc.degrees} ${doc.designationBn} ${doc.designationEn} ${doc.workPlace || ''} ${doc.freshVisitFee || ''} ${doc.shiftLabel || ''} ${doc.roomNumber} ${doc.liftLevel || ''} ${doc.serialPhone} ${bld?.nameBn || ''} ${bld?.nameEn || ''} ${doc.notesBn} ${doc.notesEn}`
+    `${doc.degrees} ${doc.designationBn} ${doc.designationEn} ${doc.workPlace || ''} ${doc.freshVisitFee || ''} ${doc.followUpVisitFee || ''} ${doc.reportVisitFee || ''} ${doc.shiftLabel || ''} ${doc.roomNumber} ${doc.liftLevel || ''} ${doc.roomExt || ''} ${doc.attnExt || ''} ${doc.doctorMobile || ''} ${doc.serialPhone} ${doc.chamberOffNotice || ''} ${bld?.nameBn || ''} ${bld?.nameEn || ''} ${doc.notesBn} ${doc.notesEn}`
   );
 
   const fullHay = `${nameHay} ${specialtyHay} ${conditionsHay} ${detailsHay}`;

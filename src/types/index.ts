@@ -73,6 +73,12 @@ export interface Doctor {
   liftLevel?: string;
   workPlace?: string;
   freshVisitFee?: string;
+  followUpVisitFee?: string;
+  reportVisitFee?: string;
+  roomExt?: string;
+  attnExt?: string;
+  doctorMobile?: string;
+  chamberOffNotice?: string;
   shiftLabel?: string;
   serialPhone: string;
   advanceSerialAvailable: boolean;
@@ -106,6 +112,7 @@ export interface DoctorLeave {
   doctorId: string;
   startDate: string; // YYYY-MM-DD
   endDate: string; // YYYY-MM-DD
+  isIndefinite?: boolean;
   reasonBn: string;
   reasonEn: string;
 }
@@ -257,4 +264,5 @@ export interface DoctorDateAvailability {
   reasonEn?: string;
   leaveStartDate?: string;
   leaveEndDate?: string;
+  isIndefiniteLeave?: boolean;
 }

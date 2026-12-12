@@ -127,6 +127,7 @@ export function resolveDoctorAvailabilityForDate(
       slots: [],
       leaveStartDate: activeLeave.startDate,
       leaveEndDate: end,
+      isIndefiniteLeave: activeLeave.isIndefinite,
       reasonBn: activeLeave.reasonBn || 'ডাক্তার ছুটিতে আছেন — চেম্বার বন্ধ',
       reasonEn: activeLeave.reasonEn || 'Doctor is on leave — Chamber closed',
     };

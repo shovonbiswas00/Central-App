@@ -249,6 +249,13 @@ export const translations = {
     tabTestPrices: 'টেস্ট, নিয়ম ও USG',
     extensionNumber: 'IP / এক্সটেনশন',
     testPrice: 'মূল্য / ফি',
+    followUpVisit: 'ফলো-আপ ভিজিট',
+    reportVisit: 'রিপোর্ট দেখানো',
+    roomExt: 'রুম এক্সটেনশন',
+    attnExt: 'অ্যাটেনডেন্ট এক্সটেনশন',
+    doctorMobile: 'ডাক্তারের মোবাইল',
+    chamberNotice: 'চেম্বার নোটিশ',
+    untilFurtherNotice: 'পরবর্তী নোটিশ না দেওয়া পর্যন্ত বন্ধ',
   },
   en: {
     appTitle: 'DCIMCH Doctor Directory',
@@ -451,6 +458,13 @@ export const translations = {
     tabTestPrices: 'Tests, Rules & USG',
     extensionNumber: 'IP / Extension',
     testPrice: 'Price / Fee',
+    followUpVisit: 'Follow-Up Visit',
+    reportVisit: 'Report Visit',
+    roomExt: 'Room Ext.',
+    attnExt: 'Attn. Ext.',
+    doctorMobile: 'Doctor Mobile',
+    chamberNotice: 'Chamber Notice',
+    untilFurtherNotice: 'Closed until further notice',
   },
 } as const;
 

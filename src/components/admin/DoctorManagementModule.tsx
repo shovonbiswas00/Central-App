@@ -45,6 +45,7 @@ interface InlineLeaveDraft {
   id: string;
   startDate: string;
   endDate: string;
+  isIndefinite?: boolean;
   reasonBn: string;
   reasonEn: string;
 }
@@ -73,8 +74,14 @@ const emptyDoctor = (snapshot: DatabaseSnapshot): Omit<Doctor, 'id'> => {
     liftLevel: snapshot.buildings[0]?.floors[0] || 'Lift 1',
     workPlace: 'DCIMCH',
     freshVisitFee: '1000/=',
+    followUpVisitFee: '',
+    reportVisitFee: '',
     shiftLabel: 'Morning',
     serialPhone: '10651',
+    roomExt: '',
+    attnExt: '',
+    doctorMobile: '',
+    chamberOffNotice: '',
     advanceSerialAvailable: true,
     sameDaySerialAvailable: true,
     walkInSerialAvailable: true,
@@ -143,12 +150,14 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
   const [leaveDrafts, setLeaveDrafts] = useState<InlineLeaveDraft[]>([]);
   const [newLeaveStart, setNewLeaveStart] = useState(today);
   const [newLeaveEnd, setNewLeaveEnd] = useState(today);
+  const [newLeaveIsIndefinite, setNewLeaveIsIndefinite] = useState(false);
   const [newLeaveReason, setNewLeaveReason] = useState('');
 
   // Quick Off-Dates Modal directly from Doctor List
   const [offDatesDoctorId, setOffDatesDoctorId] = useState<string | null>(null);
   const [quickOffStart, setQuickOffStart] = useState(today);
   const [quickOffEnd, setQuickOffEnd] = useState(today);
+  const [quickOffIsIndefinite, setQuickOffIsIndefinite] = useState(false);
   const [quickOffSingleDates, setQuickOffSingleDates] = useState<string[]>([]);
   const [quickOffPickDate, setQuickOffPickDate] = useState(today);
   const [quickOffReasonBn, setQuickOffReasonBn] = useState('ব্যক্তিগত কারণে চেম্বার বন্ধ');
@@ -203,6 +212,7 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
     setLeaveDrafts([]);
     setNewLeaveStart(today);
     setNewLeaveEnd(today);
+    setNewLeaveIsIndefinite(false);
     setNewLeaveReason('');
     setShowInlineSpec(false);
     setError('');
@@ -229,12 +239,14 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
         id: l.id,
         startDate: l.startDate,
         endDate: l.endDate,
+        isIndefinite: l.isIndefinite,
         reasonBn: l.reasonBn,
         reasonEn: l.reasonEn,
       }));
     setLeaveDrafts(existingLeaves);
     setNewLeaveStart(today);
     setNewLeaveEnd(today);
+    setNewLeaveIsIndefinite(false);
     setNewLeaveReason('');
     setShowInlineSpec(false);
     setError('');
@@ -261,6 +273,7 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
     setLeaveDrafts([]);
     setNewLeaveStart(today);
     setNewLeaveEnd(today);
+    setNewLeaveIsIndefinite(false);
     setNewLeaveReason('');
     setShowInlineSpec(false);
     setError('');
@@ -271,6 +284,7 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
     setOffDatesDoctorId(doc.id);
     setQuickOffStart(today);
     setQuickOffEnd(today);
+    setQuickOffIsIndefinite(false);
     setQuickOffSingleDates([]);
     setQuickOffPickDate(today);
     setQuickOffReasonBn('ব্যক্তিগত কারণে চেম্বার বন্ধ');
@@ -350,7 +364,11 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
 
   const addLeaveDraftToForm = () => {
     if (!newLeaveStart) return;
-    const safeEnd = !newLeaveEnd || newLeaveEnd < newLeaveStart ? newLeaveStart : newLeaveEnd;
+    const safeEnd = newLeaveIsIndefinite
+      ? '2028-12-31'
+      : !newLeaveEnd || newLeaveEnd < newLeaveStart
+      ? newLeaveStart
+      : newLeaveEnd;
     const reasonText = newLeaveReason.trim();
     setLeaveDrafts((prev) => [
       ...prev,
@@ -358,11 +376,13 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
         id: `lv-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
         startDate: newLeaveStart,
         endDate: safeEnd,
-        reasonBn: reasonText || 'ব্যক্তিগত কারণে চেম্বার বন্ধ',
-        reasonEn: reasonText || 'Chamber closed / On leave',
+        isIndefinite: newLeaveIsIndefinite || undefined,
+        reasonBn: reasonText || (newLeaveIsIndefinite ? 'পরবর্তী নোটিশ না দেওয়া পর্যন্ত চেম্বার বন্ধ' : 'ব্যক্তিগত কারণে চেম্বার বন্ধ'),
+        reasonEn: reasonText || (newLeaveIsIndefinite ? 'Chamber closed until further notice' : 'Chamber closed / On leave'),
       },
     ]);
     setNewLeaveReason('');
+    setNewLeaveIsIndefinite(false);
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -420,7 +440,8 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
         id: l.id,
         doctorId: targetDoctorId,
         startDate: l.startDate,
-        endDate: l.endDate < l.startDate ? l.startDate : l.endDate,
+        endDate: l.isIndefinite ? '2028-12-31' : l.endDate < l.startDate ? l.startDate : l.endDate,
+        isIndefinite: l.isIndefinite || undefined,
         reasonBn: l.reasonBn,
         reasonEn: l.reasonEn,
       })),
@@ -462,15 +483,20 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
     e.preventDefault();
     if (!offDatesDoctorId || !quickOffStart) return;
     const doc = snapshot.doctors.find((d) => d.id === offDatesDoctorId);
-    const safeEnd = !quickOffEnd || quickOffEnd < quickOffStart ? quickOffStart : quickOffEnd;
+    const safeEnd = quickOffIsIndefinite
+      ? '2028-12-31'
+      : !quickOffEnd || quickOffEnd < quickOffStart
+      ? quickOffStart
+      : quickOffEnd;
 
     const newLeave: DoctorLeave = {
       id: `lv-${Date.now()}`,
       doctorId: offDatesDoctorId,
       startDate: quickOffStart,
       endDate: safeEnd,
-      reasonBn: quickOffReasonBn.trim() || 'ব্যক্তিগত কারণে চেম্বার বন্ধ',
-      reasonEn: quickOffReasonEn.trim() || 'Chamber closed / On leave',
+      isIndefinite: quickOffIsIndefinite || undefined,
+      reasonBn: quickOffReasonBn.trim() || (quickOffIsIndefinite ? 'পরবর্তী নোটিশ না দেওয়া পর্যন্ত চেম্বার বন্ধ' : 'ব্যক্তিগত কারণে চেম্বার বন্ধ'),
+      reasonEn: quickOffReasonEn.trim() || (quickOffIsIndefinite ? 'Chamber closed until further notice' : 'Chamber closed / On leave'),
     };
 
     const next = await saveSnapshotWithLog(
@@ -482,10 +508,11 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
       'CREATE',
       'DOCTOR_LEAVE',
       newLeave.id,
-      `${doc?.nameBn || ''} এর বন্ধের তারিখ যোগ: ${newLeave.startDate} – ${newLeave.endDate}`,
-      `Added off dates for ${doc?.nameEn || ''}: ${newLeave.startDate} – ${newLeave.endDate}`
+      `${doc?.nameBn || ''} এর বন্ধের তারিখ যোগ: ${newLeave.isIndefinite ? 'অনির্দিষ্টকাল' : `${newLeave.startDate} – ${newLeave.endDate}`}`,
+      `Added off dates for ${doc?.nameEn || ''}: ${newLeave.isIndefinite ? 'Until further notice' : `${newLeave.startDate} – ${newLeave.endDate}`}`
     );
     onSnapshotChange(next);
+    setQuickOffIsIndefinite(false);
   };
 
   const handleSaveQuickSpecificDates = async () => {
@@ -657,10 +684,10 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
                   snapshot.weeklySchedules.filter((w) => w.doctorId === doc.id && w.isActive)
                 );
                 const upcomingLeaves = snapshot.doctorLeaves
-                  .filter((l) => l.doctorId === doc.id && l.endDate >= today)
+                  .filter((l) => l.doctorId === doc.id && (l.isIndefinite || l.endDate >= today))
                   .sort((a, b) => a.startDate.localeCompare(b.startDate));
                 const isOnLeaveToday = upcomingLeaves.some(
-                  (lv) => lv.startDate <= today && lv.endDate >= today
+                  (lv) => lv.isIndefinite || (lv.startDate <= today && lv.endDate >= today)
                 );
                 return (
                   <tr
@@ -724,7 +751,7 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
                       {upcomingLeaves.length > 0 ? (
                         <div className="space-y-1 font-mono-tabular">
                           {upcomingLeaves.slice(0, 2).map((lv) => {
-                            const activeNow = lv.startDate <= today && lv.endDate >= today;
+                            const activeNow = lv.isIndefinite || (lv.startDate <= today && lv.endDate >= today);
                             return (
                               <div
                                 key={lv.id}
@@ -734,7 +761,11 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
                                     : 'text-amber-700 dark:text-amber-300'
                                 }
                               >
-                                {lv.startDate === lv.endDate
+                                {lv.isIndefinite
+                                  ? lang === 'bn'
+                                    ? 'অনির্দিষ্টকাল'
+                                    : 'Until notice'
+                                  : lv.startDate === lv.endDate
                                   ? lv.startDate
                                   : `${lv.startDate} → ${lv.endDate}`}
                               </div>
@@ -859,11 +890,21 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
                     type="date"
                     value={quickOffEnd}
                     min={quickOffStart}
+                    disabled={quickOffIsIndefinite}
                     onChange={(e) => setQuickOffEnd(e.target.value)}
-                    className="w-full min-h-[40px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono-tabular text-xs"
+                    className="w-full min-h-[40px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono-tabular text-xs disabled:opacity-45"
                   />
                 </div>
               </div>
+
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-red-700 dark:text-red-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={quickOffIsIndefinite}
+                  onChange={(e) => setQuickOffIsIndefinite(e.target.checked)}
+                />
+                <span>{t(lang, 'untilFurtherNotice')}</span>
+              </label>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -976,7 +1017,9 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
                     >
                       <div>
                         <div className="font-mono-tabular font-bold text-amber-800 dark:text-amber-300">
-                          {lv.startDate === lv.endDate
+                          {lv.isIndefinite
+                            ? t(lang, 'untilFurtherNotice')
+                            : lv.startDate === lv.endDate
                             ? lv.startDate
                             : `${lv.startDate} → ${lv.endDate}`}
                         </div>
@@ -1263,8 +1306,30 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
                       <option value="Morning">Morning</option>
                       <option value="Evening">Evening</option>
                       <option value="Morning & Evening">Morning &amp; Evening</option>
+                      <option value="On Call">On Call</option>
                     </select>
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold mb-1">{t(lang, 'followUpVisit')}</label>
+                  <input
+                    type="text"
+                    value={form.followUpVisitFee || ''}
+                    onChange={(e) => setForm({ ...form, followUpVisitFee: e.target.value })}
+                    placeholder="700/="
+                    className="w-full min-h-[42px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-mono-tabular"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">{t(lang, 'reportVisit')}</label>
+                  <input
+                    type="text"
+                    value={form.reportVisitFee || ''}
+                    onChange={(e) => setForm({ ...form, reportVisitFee: e.target.value })}
+                    placeholder="500/="
+                    className="w-full min-h-[42px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-mono-tabular"
+                  />
                 </div>
 
                 <div>
@@ -1338,6 +1403,51 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
                     value={form.serialPhone}
                     onChange={(e) => setForm({ ...form, serialPhone: e.target.value })}
                     className="w-full min-h-[42px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-mono-tabular"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold mb-1">{t(lang, 'doctorMobile')}</label>
+                  <input
+                    type="tel"
+                    value={form.doctorMobile || ''}
+                    onChange={(e) => setForm({ ...form, doctorMobile: e.target.value })}
+                    placeholder="01XXXXXXXXX"
+                    className="w-full min-h-[42px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-mono-tabular"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t(lang, 'roomExt')}</label>
+                    <input
+                      type="text"
+                      value={form.roomExt || ''}
+                      onChange={(e) => setForm({ ...form, roomExt: e.target.value })}
+                      placeholder="1181"
+                      className="w-full min-h-[42px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-mono-tabular"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">{t(lang, 'attnExt')}</label>
+                    <input
+                      type="text"
+                      value={form.attnExt || ''}
+                      onChange={(e) => setForm({ ...form, attnExt: e.target.value })}
+                      placeholder="1182"
+                      className="w-full min-h-[42px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-mono-tabular"
+                    />
+                  </div>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold mb-1">{t(lang, 'chamberNotice')}</label>
+                  <input
+                    type="text"
+                    value={form.chamberOffNotice || ''}
+                    onChange={(e) => setForm({ ...form, chamberOffNotice: e.target.value })}
+                    placeholder={lang === 'bn' ? 'যদি বিশেষ কোনো চেম্বার নোটিশ থাকে...' : 'Optional chamber notice...'}
+                    className="w-full min-h-[42px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs"
                   />
                 </div>
 
@@ -1588,8 +1698,9 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
                         type="date"
                         value={newLeaveEnd}
                         min={newLeaveStart}
+                        disabled={newLeaveIsIndefinite}
                         onChange={(e) => setNewLeaveEnd(e.target.value)}
-                        className="w-full min-h-[38px] px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono-tabular text-xs"
+                        className="w-full min-h-[38px] px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono-tabular text-xs disabled:opacity-45"
                       />
                     </div>
                     <div>
@@ -1605,14 +1716,24 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
                       />
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={addLeaveDraftToForm}
-                    className="min-h-[36px] px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>{t(lang, 'addOffDateRange')}</span>
-                  </button>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="inline-flex items-center gap-2 text-xs font-medium text-red-700 dark:text-red-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newLeaveIsIndefinite}
+                        onChange={(e) => setNewLeaveIsIndefinite(e.target.checked)}
+                      />
+                      <span>{t(lang, 'untilFurtherNotice')}</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={addLeaveDraftToForm}
+                      className="min-h-[36px] px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>{t(lang, 'addOffDateRange')}</span>
+                    </button>
+                  </div>
                 </div>
 
                 {leaveDrafts.length > 0 && (
@@ -1624,7 +1745,9 @@ export const DoctorManagementModule: React.FC<DoctorManagementModuleProps> = ({
                       >
                         <div>
                           <span className="font-mono-tabular font-bold text-amber-800 dark:text-amber-300">
-                            {lv.startDate === lv.endDate
+                            {lv.isIndefinite
+                              ? t(lang, 'untilFurtherNotice')
+                              : lv.startDate === lv.endDate
                               ? lv.startDate
                               : `${lv.startDate} → ${lv.endDate}`}
                           </span>

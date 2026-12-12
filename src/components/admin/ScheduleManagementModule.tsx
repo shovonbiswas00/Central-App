@@ -61,6 +61,7 @@ export const ScheduleManagementModule: React.FC<ScheduleManagementModuleProps> =
   const [lvDoctorId, setLvDoctorId] = useState(snapshot.doctors[0]?.id || '');
   const [lvStart, setLvStart] = useState(today);
   const [lvEnd, setLvEnd] = useState(today);
+  const [lvIsIndefinite, setLvIsIndefinite] = useState(false);
   const [lvReasonBn, setLvReasonBn] = useState('ব্যক্তিগত / কনফারেন্স ছুটি');
   const [lvReasonEn, setLvReasonEn] = useState('Personal / Conference Leave');
 
@@ -190,7 +191,8 @@ export const ScheduleManagementModule: React.FC<ScheduleManagementModuleProps> =
       id: editingLvId || `lv-${Date.now()}`,
       doctorId: lvDoctorId,
       startDate: lvStart,
-      endDate: lvEnd < lvStart ? lvStart : lvEnd,
+      endDate: lvIsIndefinite ? '2028-12-31' : lvEnd < lvStart ? lvStart : lvEnd,
+      isIndefinite: lvIsIndefinite || undefined,
       reasonBn: lvReasonBn,
       reasonEn: lvReasonEn,
     };
@@ -204,11 +206,12 @@ export const ScheduleManagementModule: React.FC<ScheduleManagementModuleProps> =
       editingLvId ? 'UPDATE' : 'CREATE',
       'DOCTOR_LEAVE',
       item.id,
-      `${doc?.nameBn || ''} এর ছুটি সংরক্ষণ (${item.startDate})`,
-      `Saved leave for ${doc?.nameEn || ''} (${item.startDate})`
+      `${doc?.nameBn || ''} এর ছুটি সংরক্ষণ (${item.isIndefinite ? 'অনির্দিষ্টকাল' : item.startDate})`,
+      `Saved leave for ${doc?.nameEn || ''} (${item.isIndefinite ? 'Until notice' : item.startDate})`
     );
     onSnapshotChange(next);
     setEditingLvId(null);
+    setLvIsIndefinite(false);
     showToast(lang === 'bn' ? 'ছুটির তথ্য সংরক্ষিত হয়েছে' : 'Leave saved');
   };
 
@@ -600,8 +603,9 @@ export const ScheduleManagementModule: React.FC<ScheduleManagementModuleProps> =
               <input
                 type="date"
                 value={lvEnd}
+                disabled={lvIsIndefinite}
                 onChange={(e) => setLvEnd(e.target.value)}
-                className="min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-mono-tabular"
+                className="min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-mono-tabular disabled:opacity-45"
               />
               <input
                 type="text"
@@ -613,19 +617,32 @@ export const ScheduleManagementModule: React.FC<ScheduleManagementModuleProps> =
                 className="min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
               />
             </div>
-            <div className="flex justify-end gap-2">
-              {editingLvId && (
-                <button
-                  type="button"
-                  onClick={() => setEditingLvId(null)}
-                  className="min-h-[42px] px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold"
-                >
-                  {t(lang, 'cancel')}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-red-700 dark:text-red-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={lvIsIndefinite}
+                  onChange={(e) => setLvIsIndefinite(e.target.checked)}
+                />
+                <span>{t(lang, 'untilFurtherNotice')}</span>
+              </label>
+              <div className="flex justify-end gap-2">
+                {editingLvId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingLvId(null);
+                      setLvIsIndefinite(false);
+                    }}
+                    className="min-h-[42px] px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold"
+                  >
+                    {t(lang, 'cancel')}
+                  </button>
+                )}
+                <button type="submit" className="min-h-[42px] px-5 rounded-xl bg-[#0B2545] dark:bg-sky-600 text-white text-xs font-semibold">
+                  {t(lang, 'save')}
                 </button>
-              )}
-              <button type="submit" className="min-h-[42px] px-5 rounded-xl bg-[#0B2545] dark:bg-sky-600 text-white text-xs font-semibold">
-                {t(lang, 'save')}
-              </button>
+              </div>
             </div>
           </form>
 
@@ -633,7 +650,7 @@ export const ScheduleManagementModule: React.FC<ScheduleManagementModuleProps> =
             {snapshot.doctorLeaves.map((lv) => {
               const doc = snapshot.doctors.find((d) => d.id === lv.doctorId);
               const todayStr = getTodayIsoDate();
-              const isActiveNow = lv.startDate <= todayStr && (lv.endDate || lv.startDate) >= todayStr;
+              const isActiveNow = lv.isIndefinite || (lv.startDate <= todayStr && (lv.endDate || lv.startDate) >= todayStr);
               return (
                 <div
                   key={lv.id}
@@ -656,7 +673,10 @@ export const ScheduleManagementModule: React.FC<ScheduleManagementModuleProps> =
                           : 'text-slate-600 dark:text-slate-400'
                       }`}
                     >
-                      {lv.startDate} → {lv.endDate} · {lang === 'bn' ? lv.reasonBn : lv.reasonEn}
+                      {lv.isIndefinite
+                        ? t(lang, 'untilFurtherNotice')
+                        : `${lv.startDate} → ${lv.endDate}`}{' '}
+                      · {lang === 'bn' ? lv.reasonBn : lv.reasonEn}
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -667,6 +687,7 @@ export const ScheduleManagementModule: React.FC<ScheduleManagementModuleProps> =
                         setLvDoctorId(lv.doctorId);
                         setLvStart(lv.startDate);
                         setLvEnd(lv.endDate);
+                        setLvIsIndefinite(Boolean(lv.isIndefinite));
                         setLvReasonBn(lv.reasonBn);
                         setLvReasonEn(lv.reasonEn);
                         scrollToTop();

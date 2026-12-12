@@ -25,7 +25,7 @@ import { verifyPassword } from '../utils/crypto';
 
 const DB_NAME = 'DCIMCH_Offline_DB';
 const DB_VERSION = 1;
-const CURRENT_DATA_VERSION = 8;
+const CURRENT_DATA_VERSION = 9;
 const STORE_KEY = 'snapshot_v1';
 const OBJECT_STORE = 'directory_state';
 const AUTO_BACKUP_KEY = 'dcimch_auto_backup_v1';
@@ -351,6 +351,25 @@ export async function initializeOfflineDatabase(): Promise<DatabaseSnapshot> {
         });
     }
 
+    let migratedSpecialists = prunedSpecialists;
+    let nextBuildings = existing.buildings || seed.buildings;
+    let nextChambers = existing.chambers || seed.chambers;
+    let nextDoctorLeaves = existing.doctorLeaves || [];
+
+    if (prevVersion < 9) {
+      migratedDepartments = seed.departments;
+      migratedSpecialists = seed.specialists;
+      nextBuildings = seed.buildings;
+      nextChambers = seed.chambers;
+      nextSerialContacts = seed.serialContacts;
+      nextDoctors = seed.doctors;
+      nextSchedules = seed.weeklySchedules;
+      const customLeaves = (existing.doctorLeaves || []).filter(
+        (lv) => !lv.id.startsWith('lv-seed-')
+      );
+      nextDoctorLeaves = [...seed.doctorLeaves, ...customLeaves];
+    }
+
     // Merge new v8 emergency/building IP extensions and test prep rules without wiping admin additions
     const existingExtensions = existing.hospitalExtensions || [];
     const existingExtIds = new Set(existingExtensions.map((e) => e.id));
@@ -384,9 +403,12 @@ export async function initializeOfflineDatabase(): Promise<DatabaseSnapshot> {
       version: CURRENT_DATA_VERSION,
       users: nextUsers,
       departments: migratedDepartments,
-      specialists: prunedSpecialists,
+      specialists: migratedSpecialists,
+      buildings: nextBuildings,
+      chambers: nextChambers,
       doctors: nextDoctors,
       weeklySchedules: nextSchedules,
+      doctorLeaves: nextDoctorLeaves,
       serialContacts: nextSerialContacts,
       hospitalFacilities:
         existing.hospitalFacilities && existing.hospitalFacilities.length > 0
@@ -555,8 +577,8 @@ export async function restoreSnapshotFromJson(
 export function buildDoctorsCsv(snapshot: DatabaseSnapshot, lang: Language): string {
   const headers =
     lang === 'bn'
-      ? ['ডাক্তার আইডি', 'শিফট', 'নাম (বাংলা)', 'নাম (ইংরেজি)', 'বিভাগ', 'বিশেষজ্ঞ', 'যেসব রোগের চিকিৎসা করেন', 'ডিগ্রি', 'কর্মস্থল', 'ভিজিট ফি', 'পদবি', 'ভবন', 'লিফট / লেভেল', 'রুম', 'সিরিয়াল নম্বর', 'উপস্থিতিতে সিরিয়াল', 'একই দিনে সিরিয়াল', 'অগ্রিম সিরিয়াল', 'সক্রিয়']
-      : ['Doctor ID', 'Shift', 'Name (Bangla)', 'Name (English)', 'Department', 'Specialist', 'Treated Conditions', 'Degrees', 'Work Place', 'Fresh Visit', 'Designation', 'Building', 'Level', 'Room', 'Serial Phone', 'Walk-in Serial', 'Same-Day Serial', 'Advance Serial', 'Active'];
+      ? ['ডাক্তার আইডি', 'শিফট', 'নাম (বাংলা)', 'নাম (ইংরেজি)', 'বিভাগ', 'বিশেষজ্ঞ', 'যেসব রোগের চিকিৎসা করেন', 'ডিগ্রি', 'কর্মস্থল', 'ভিজিট ফি', 'ফলো-আপ ভিজিট', 'রিপোর্ট দেখানো', 'পদবি', 'ভবন', 'লিফট / লেভেল', 'রুম', 'রুম এক্সটেনশন', 'অ্যাটেনডেন্ট এক্সটেনশন', 'ডাক্তারের মোবাইল', 'সিরিয়াল নম্বর', 'চেম্বার নোটিশ', 'উপস্থিতিতে সিরিয়াল', 'একই দিনে সিরিয়াল', 'অগ্রিম সিরিয়াল', 'সক্রিয়']
+      : ['Doctor ID', 'Shift', 'Name (Bangla)', 'Name (English)', 'Department', 'Specialist', 'Treated Conditions', 'Degrees', 'Work Place', 'Fresh Visit', 'Follow-up Visit', 'Report Visit', 'Designation', 'Building', 'Level', 'Room', 'Room Ext', 'Attendant Ext', 'Doctor Mobile', 'Serial Phone', 'Chamber Notice', 'Walk-in Serial', 'Same-Day Serial', 'Advance Serial', 'Active'];
 
   const escapeCsv = (val: string | number | boolean) => {
     const s = String(val ?? '');
@@ -581,11 +603,17 @@ export function buildDoctorsCsv(snapshot: DatabaseSnapshot, lang: Language): str
       doc.degrees,
       doc.workPlace || '',
       doc.freshVisitFee || '',
+      doc.followUpVisitFee || '',
+      doc.reportVisitFee || '',
       lang === 'bn' ? doc.designationBn : doc.designationEn,
       lang === 'bn' ? bld?.nameBn || '' : bld?.nameEn || '',
       doc.liftLevel || doc.floor,
       doc.roomNumber,
+      doc.roomExt || '',
+      doc.attnExt || '',
+      doc.doctorMobile || '',
       doc.serialPhone,
+      doc.chamberOffNotice || '',
       (doc.walkInSerialAvailable ?? true) ? (lang === 'bn' ? 'হ্যাঁ' : 'Yes') : lang === 'bn' ? 'না' : 'No',
       doc.sameDaySerialAvailable ? (lang === 'bn' ? 'হ্যাঁ' : 'Yes') : lang === 'bn' ? 'না' : 'No',
       doc.advanceSerialAvailable ? (lang === 'bn' ? 'হ্যাঁ' : 'Yes') : lang === 'bn' ? 'না' : 'No',

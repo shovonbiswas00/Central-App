@@ -57,7 +57,7 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
   const leaves = snapshot.doctorLeaves
     .filter((l) => l.doctorId === doctor.id)
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
-  const activeOrUpcomingLeaves = leaves.filter((l) => l.endDate >= today);
+  const activeOrUpcomingLeaves = leaves.filter((l) => l.isIndefinite || l.endDate >= today);
 
   const overrides = snapshot.scheduleOverrides.filter((o) => o.doctorId === doctor.id);
 
@@ -147,8 +147,11 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
                   <div>{lang === 'bn' ? todayAvailability.reasonBn : todayAvailability.reasonEn}</div>
                 )}
                 {todayAvailability.source === 'LEAVE' &&
-                  todayAvailability.leaveStartDate &&
-                  todayAvailability.leaveEndDate && (
+                  (todayAvailability.isIndefiniteLeave ? (
+                    <div className="pt-1 text-xs font-bold underline underline-offset-2">
+                      {t(lang, 'untilFurtherNotice')}
+                    </div>
+                  ) : todayAvailability.leaveStartDate && todayAvailability.leaveEndDate ? (
                     <div className="pt-1 flex flex-wrap gap-x-5 gap-y-1 text-xs font-semibold">
                       <span>
                         {lang === 'bn' ? 'কবে ছুটিতে গেছেন: ' : 'Leave Started: '}
@@ -169,7 +172,7 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
                         </span>
                       </span>
                     </div>
-                  )}
+                  ) : null)}
               </div>
             )}
           </div>
@@ -191,19 +194,23 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
             {activeOrUpcomingLeaves.map((lv) => {
               const end = lv.endDate && lv.endDate >= lv.startDate ? lv.endDate : lv.startDate;
               const returnDate = addDaysIsoDate(end, 1);
-              const isCurrentlyActive = lv.startDate <= today && end >= today;
+              const isCurrentlyActive = lv.isIndefinite || (lv.startDate <= today && end >= today);
               return (
                 <div
                   key={lv.id}
                   className={isCurrentlyActive ? 'font-semibold text-red-700 dark:text-red-300' : ''}
                 >
-                  <div>
-                    <span>{lang === 'bn' ? 'ছুটিতে গেছেন: ' : 'Leave From: '}</span>
-                    <span className="font-mono-tabular">{formatDateReadable(lv.startDate, lang)}</span>
-                    {' · '}
-                    <span>{lang === 'bn' ? 'আসবেন: ' : 'Returns: '}</span>
-                    <span className="font-mono-tabular font-bold">{formatDateReadable(returnDate, lang)}</span>
-                  </div>
+                  {lv.isIndefinite ? (
+                    <div className="font-bold">{t(lang, 'untilFurtherNotice')}</div>
+                  ) : (
+                    <div>
+                      <span>{lang === 'bn' ? 'ছুটিতে গেছেন: ' : 'Leave From: '}</span>
+                      <span className="font-mono-tabular">{formatDateReadable(lv.startDate, lang)}</span>
+                      {' · '}
+                      <span>{lang === 'bn' ? 'আসবেন: ' : 'Returns: '}</span>
+                      <span className="font-mono-tabular font-bold">{formatDateReadable(returnDate, lang)}</span>
+                    </div>
+                  )}
                   {(lv.reasonBn || lv.reasonEn) && (
                     <div className="opacity-85">
                       {lang === 'bn' ? lv.reasonBn : lv.reasonEn}
@@ -282,6 +289,49 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
                   <div className="font-bold font-mono-tabular text-[#0F294A] dark:text-teal-300 mt-0.5">
                     {localizeNumber(doctor.freshVisitFee, lang)}
                   </div>
+                </div>
+              )}
+              {doctor.followUpVisitFee && doctor.followUpVisitFee !== '—' && (
+                <div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">{t(lang, 'followUpVisit')}</div>
+                  <div className="font-semibold font-mono-tabular text-slate-900 dark:text-slate-100 mt-0.5">
+                    {localizeNumber(doctor.followUpVisitFee, lang)}
+                  </div>
+                </div>
+              )}
+              {doctor.reportVisitFee && doctor.reportVisitFee !== '—' && (
+                <div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">{t(lang, 'reportVisit')}</div>
+                  <div className="font-semibold font-mono-tabular text-slate-900 dark:text-slate-100 mt-0.5">
+                    {localizeNumber(doctor.reportVisitFee, lang)}
+                  </div>
+                </div>
+              )}
+              {doctor.roomExt && doctor.roomExt !== '—' && (
+                <div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">{t(lang, 'roomExt')}</div>
+                  <div className="font-semibold font-mono-tabular text-slate-900 dark:text-slate-100 mt-0.5">
+                    {localizeNumber(doctor.roomExt, lang)}
+                  </div>
+                </div>
+              )}
+              {doctor.attnExt && doctor.attnExt !== '—' && (
+                <div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">{t(lang, 'attnExt')}</div>
+                  <div className="font-semibold font-mono-tabular text-slate-900 dark:text-slate-100 mt-0.5">
+                    {localizeNumber(doctor.attnExt, lang)}
+                  </div>
+                </div>
+              )}
+              {doctor.doctorMobile && doctor.doctorMobile !== '—' && (
+                <div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">{t(lang, 'doctorMobile')}</div>
+                  <a
+                    href={`tel:${doctor.doctorMobile}`}
+                    className="inline-block font-bold font-mono-tabular text-teal-700 dark:text-teal-300 hover:underline mt-0.5"
+                  >
+                    {doctor.doctorMobile}
+                  </a>
                 </div>
               )}
               {doctor.shiftLabel && (
@@ -363,6 +413,13 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
                 </strong>
               </span>
             </div>
+
+            {doctor.chamberOffNotice && (
+              <div className="rounded-lg border border-amber-200 dark:border-amber-800/80 bg-amber-50/70 dark:bg-amber-950/30 px-3 py-2 text-xs font-medium text-amber-900 dark:text-amber-200">
+                <span className="font-bold">{t(lang, 'chamberNotice')}: </span>
+                {doctor.chamberOffNotice}
+              </div>
+            )}
 
             {(doctor.notesBn || doctor.notesEn) && (
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -471,8 +528,11 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
             ) : (
               <div className="space-y-1 text-xs">
                 {dateAvailability.source === 'LEAVE' &&
-                  dateAvailability.leaveStartDate &&
-                  dateAvailability.leaveEndDate && (
+                  (dateAvailability.isIndefiniteLeave ? (
+                    <div className="text-red-800 dark:text-red-200 font-bold">
+                      {t(lang, 'untilFurtherNotice')}
+                    </div>
+                  ) : dateAvailability.leaveStartDate && dateAvailability.leaveEndDate ? (
                     <div className="text-red-800 dark:text-red-200 font-semibold space-y-0.5">
                       <div>
                         {lang === 'bn' ? 'ছুটিতে গেছেন: ' : 'Leave Started: '}
@@ -487,7 +547,7 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
                         </span>
                       </div>
                     </div>
-                  )}
+                  ) : null)}
                 {(dateAvailability.reasonBn || dateAvailability.reasonEn) && (
                   <p
                     className={

@@ -196,24 +196,30 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
             </div>
           ) : (
             <>
-              {availability.source === 'LEAVE' && availability.leaveStartDate && availability.leaveEndDate && (
+              {availability.source === 'LEAVE' && (
                 <div className="rounded-lg bg-red-100/80 dark:bg-red-950/60 border border-red-200 dark:border-red-900 px-2.5 py-1.5 text-[11px] text-red-800 dark:text-red-200 space-y-0.5">
-                  <div>
-                    <span className="font-semibold">
-                      {lang === 'bn' ? 'ছুটিতে গেছেন: ' : 'On Leave From: '}
-                    </span>
-                    <span className="font-mono-tabular">
-                      {formatDateReadable(availability.leaveStartDate, lang)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="font-semibold">
-                      {lang === 'bn' ? 'আসবেন: ' : 'Returns: '}
-                    </span>
-                    <span className="font-mono-tabular font-bold">
-                      {formatDateReadable(addDaysIsoDate(availability.leaveEndDate, 1), lang)}
-                    </span>
-                  </div>
+                  {availability.isIndefiniteLeave ? (
+                    <div className="font-bold">{t(lang, 'untilFurtherNotice')}</div>
+                  ) : availability.leaveStartDate && availability.leaveEndDate ? (
+                    <>
+                      <div>
+                        <span className="font-semibold">
+                          {lang === 'bn' ? 'ছুটিতে গেছেন: ' : 'On Leave From: '}
+                        </span>
+                        <span className="font-mono-tabular">
+                          {formatDateReadable(availability.leaveStartDate, lang)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="font-semibold">
+                          {lang === 'bn' ? 'আসবেন: ' : 'Returns: '}
+                        </span>
+                        <span className="font-mono-tabular font-bold">
+                          {formatDateReadable(addDaysIsoDate(availability.leaveEndDate, 1), lang)}
+                        </span>
+                      </div>
+                    </>
+                  ) : null}
                 </div>
               )}
               {(availability.reasonBn || availability.reasonEn) && (
@@ -246,10 +252,14 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
             <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <span className="truncate">
               {bldName} · {t(lang, 'room')} {localizeNumber(doctor.roomNumber, lang)} · {doctor.liftLevel || doctor.floor}
+              {doctor.roomExt && doctor.roomExt !== '—'
+                ? ` · ${t(lang, 'roomExt')}: ${localizeNumber(doctor.roomExt, lang)}`
+                : ''}
             </span>
           </div>
 
           {((doctor.freshVisitFee && doctor.freshVisitFee !== '—') ||
+            (doctor.followUpVisitFee && doctor.followUpVisitFee !== '—') ||
             (doctor.workPlace && doctor.workPlace !== '—')) && (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-600 dark:text-slate-400">
               {doctor.freshVisitFee && doctor.freshVisitFee !== '—' && (
@@ -257,8 +267,16 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
                   {t(lang, 'freshVisit')}: {localizeNumber(doctor.freshVisitFee, lang)}
                 </span>
               )}
-              {doctor.freshVisitFee &&
-                doctor.freshVisitFee !== '—' &&
+              {doctor.followUpVisitFee && doctor.followUpVisitFee !== '—' && (
+                <>
+                  {doctor.freshVisitFee && doctor.freshVisitFee !== '—' && <span aria-hidden="true">·</span>}
+                  <span className="font-mono-tabular">
+                    {t(lang, 'followUpVisit')}: {localizeNumber(doctor.followUpVisitFee, lang)}
+                  </span>
+                </>
+              )}
+              {((doctor.freshVisitFee && doctor.freshVisitFee !== '—') ||
+                (doctor.followUpVisitFee && doctor.followUpVisitFee !== '—')) &&
                 doctor.workPlace &&
                 doctor.workPlace !== '—' && <span aria-hidden="true">·</span>}
               {doctor.workPlace && doctor.workPlace !== '—' && (
@@ -267,6 +285,12 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
                 </span>
               )}
             </div>
+          )}
+
+          {doctor.chamberOffNotice && !isOnLeaveOrClosed && (
+            <p className="text-[11px] font-medium text-amber-800 dark:text-amber-300 line-clamp-1">
+              {doctor.chamberOffNotice}
+            </p>
           )}
         </div>
       </div>

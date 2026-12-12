@@ -62,13 +62,13 @@ export async function createInitialSeedSnapshot(): Promise<DatabaseSnapshot> {
 
   const activityLogs: ActivityLog[] = [
     {
-      id: 'log-init-v8',
+      id: 'log-init-v9',
       userId: 'usr-admin-1',
       username: 'admin',
       role: 'ADMIN',
       action: 'CREATE',
       entityType: 'SYSTEM',
-      entityId: 'seed-v8',
+      entityId: 'seed-v9',
       summaryBn: `DCIMCH পূর্ণাঙ্গ ডিরেক্টরি ও হসপিটাল তথ্য লোড করা হয়েছে (${catalog.doctors.length} জন ডাক্তার, ${catalog.departments.length}টি বিভাগ)`,
       summaryEn: `Loaded complete DCIMCH Doctor Directory & Hospital Info (${catalog.doctors.length} doctors across ${catalog.departments.length} departments)`,
       timestamp: new Date().toISOString(),
@@ -76,7 +76,7 @@ export async function createInitialSeedSnapshot(): Promise<DatabaseSnapshot> {
   ];
 
   return {
-    version: 8,
+    version: 9,
     exportedAt: new Date().toISOString(),
     users,
     departments: catalog.departments,
@@ -86,7 +86,7 @@ export async function createInitialSeedSnapshot(): Promise<DatabaseSnapshot> {
     serialContacts: catalog.serialContacts,
     doctors: catalog.doctors,
     weeklySchedules: catalog.weeklySchedules,
-    doctorLeaves: [],
+    doctorLeaves: catalog.doctorLeaves,
     scheduleOverrides: [],
     hospitalFacilities: INITIAL_HOSPITAL_FACILITIES,
     hospitalExtensions: INITIAL_HOSPITAL_EXTENSIONS,

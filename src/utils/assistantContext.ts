@@ -38,18 +38,33 @@ function formatCompactDoctorLine(
   const statusStr = avail.isAvailable
     ? `AVAILABLE TODAY (${avail.slots.map((s) => `${s.startTime}-${s.endTime}`).join(', ')})`
     : avail.source === 'LEAVE'
-    ? `ON LEAVE (from ${avail.leaveStartDate || today} to ${avail.leaveEndDate || today}, returns ${addDaysIsoDate(avail.leaveEndDate || today, 1)}${avail.reasonEn ? ` - ${avail.reasonEn}` : ''})`
+    ? avail.isIndefiniteLeave
+      ? `CHAMBER CLOSED UNTIL FURTHER NOTICE${avail.reasonEn ? ` (${avail.reasonEn})` : ''}`
+      : `ON LEAVE (from ${avail.leaveStartDate || today} to ${avail.leaveEndDate || today}, returns ${addDaysIsoDate(avail.leaveEndDate || today, 1)}${avail.reasonEn ? ` - ${avail.reasonEn}` : ''})`
     : avail.source === 'CANCELLED_OVERRIDE'
     ? `CHAMBER CANCELLED TODAY${avail.reasonEn ? ` (${avail.reasonEn})` : ''}`
     : avail.source === 'INACTIVE'
     ? 'INACTIVE'
     : 'NOT SCHEDULED TODAY';
 
+  const feeParts = [
+    doc.freshVisitFee || 'Call desk',
+    doc.followUpVisitFee ? `FollowUp ${doc.followUpVisitFee}` : '',
+    doc.reportVisitFee ? `Report ${doc.reportVisitFee}` : '',
+  ].filter(Boolean);
+
+  const extParts = [
+    doc.roomExt ? `RoomExt ${doc.roomExt}` : '',
+    doc.attnExt ? `AttnExt ${doc.attnExt}` : '',
+    doc.doctorMobile ? `DocMob ${doc.doctorMobile}` : '',
+  ].filter(Boolean);
+
   const treats = doc.treatedConditionsEn
     ? ` | Treats: ${doc.treatedConditionsEn.slice(0, 140)}`
     : '';
+  const notice = doc.chamberOffNotice ? ` | Notice: ${doc.chamberOffNotice}` : '';
 
-  return `• ${doc.nameEn} (${doc.nameBn}) | ${doc.doctorCode} | ${dept?.nameEn || doc.departmentId} | ${doc.degrees} | Room ${doc.roomNumber} (${bld?.nameEn || ''}, ${doc.liftLevel || doc.floor}) | Serial: ${doc.serialPhone} | Fee: ${doc.freshVisitFee || 'Call desk'} | Weekly: ${weeklyStr || 'By appt'} | Today: ${statusStr}${treats}`;
+  return `• ${doc.nameEn} (${doc.nameBn}) | ${doc.doctorCode} | ${dept?.nameEn || doc.departmentId} | ${doc.degrees} | Room ${doc.roomNumber} (${bld?.nameEn || ''}, ${doc.liftLevel || doc.floor}) | Serial: ${doc.serialPhone}${extParts.length > 0 ? ` (${extParts.join(', ')})` : ''} | Fee: ${feeParts.join(', ')} | Weekly: ${weeklyStr || 'By appt'} | Today: ${statusStr}${notice}${treats}`;
 }
 
 export function buildHospitalAssistantContext(
@@ -91,7 +106,9 @@ export function buildHospitalAssistantContext(
       leaveLines.push(
         `• ${doc.nameEn} (${doc.nameBn}, ${dept?.nameEn || ''}) — ${
           avail.source === 'LEAVE'
-            ? `ON LEAVE (${avail.leaveStartDate || today} to ${avail.leaveEndDate || today}, returns ${returnDate})`
+            ? avail.isIndefiniteLeave
+              ? 'CHAMBER CLOSED UNTIL FURTHER NOTICE'
+              : `ON LEAVE (${avail.leaveStartDate || today} to ${avail.leaveEndDate || today}, returns ${returnDate})`
             : 'CANCELLED TODAY'
         }${avail.reasonEn ? ` | ${avail.reasonEn}` : ''}`
       );
