@@ -182,7 +182,7 @@ export function buildHospitalAssistantContext(
 
   const includeAllInfo =
     !queryNorm ||
-    /(ip|ext|phone|number|call|contact|emergency|ambulance|cabin|icu|hdu|nicu|ccu|ward|dialysis|ot|usg|ultrasound|test|price|fee|prep|niyom|নম্বর|কল|জরুরি|কেবিন|আইসিইউ|টেস্ট|নিয়ম|ফোন)/.test(
+    /(ip|ext|phone|number|call|contact|emergency|ambulance|cabin|icu|hdu|nicu|ccu|ward|dialysis|ot|usg|ultrasound|echo|echocardiogram|radiology|sonology|xray|x-ray|ct|mri|friday|test|price|fee|prep|niyom|নম্বর|কল|জরুরি|কেবিন|আইসিইউ|টেস্ট|নিয়ম|ফোন|ইকো|রেডিওলজি|সনোলজি|এক্স-রে|সিটি|এমআরআই|শুক্রবার)/.test(
       queryNorm
     );
 
@@ -209,10 +209,10 @@ export function buildHospitalAssistantContext(
   }
 
   if (includeAllInfo && snapshot.usgSchedules && snapshot.usgSchedules.length > 0) {
-    lines.push('--- USG TIMING & DUTY DOCTORS ---');
+    lines.push('--- USG, RADIOLOGY (X-RAY/CT/MRI) & ECHO ROSTER ---');
     snapshot.usgSchedules.forEach((usg) => {
       lines.push(
-        `• ${usg.shiftLabelEn} (${usg.daysEn}, ${usg.timeWindow}) | ${usg.doctorNameEn} (${usg.doctorNameBn}) | ${usg.locationEn} | ${usg.notesEn}`
+        `• [${usg.category || 'USG'}] ${usg.shiftLabelEn} (${usg.daysEn}, ${usg.timeWindow}) | ${usg.doctorNameEn} (${usg.doctorNameBn}) | ${usg.locationEn} | ${usg.notesEn}`
       );
     });
     lines.push('');

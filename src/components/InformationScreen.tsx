@@ -59,7 +59,9 @@ const INFO_SEARCH_TOPICS: { id: string; bn: string; en: string; query: string; t
   { id: 'ip', bn: 'ভবন IP নম্বর', en: 'Building IP', query: 'IP', tab: 'CALL_HELP' },
   { id: 'icu', bn: 'ICU / HDU / NICU', en: 'ICU / HDU / NICU', query: 'ICU', tab: 'BUILDINGS' },
   { id: 'cabin', bn: 'কেবিন / ওয়ার্ড', en: 'Cabin / Ward', query: 'cabin', tab: 'BUILDINGS' },
-  { id: 'usg', bn: 'USG সময় ও ডাক্তার', en: 'USG Schedule', query: 'USG', tab: 'PRICES' },
+  { id: 'usg', bn: 'USG রোস্টার', en: 'USG Roster', query: 'USG', tab: 'PRICES' },
+  { id: 'echo', bn: 'Echo রোস্টার', en: 'Echo Roster', query: 'Echo', tab: 'PRICES' },
+  { id: 'xray', bn: 'X-Ray / CT / MRI', en: 'X-Ray / CT / MRI', query: 'X-Ray', tab: 'PRICES' },
   { id: 'rules', bn: 'খালি পেটে / পরীক্ষার নিয়ম', en: 'Test Prep Rules', query: 'খালি', tab: 'PRICES' },
 ];
 
@@ -75,6 +77,7 @@ export const InformationScreen: React.FC<InformationScreenProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [contactFilter, setContactFilter] = useState<'ALL' | 'DOCTORS' | 'DESK'>('ALL');
   const [selectedBuildingFilter, setSelectedBuildingFilter] = useState<string>('ALL');
+  const [usgCategoryFilter, setUsgCategoryFilter] = useState<'ALL' | 'USG_B1' | 'USG_B2' | 'RADIOLOGY_B3' | 'ECHO' | 'FRIDAY'>('ALL');
 
   const [toast, setToast] = useState('');
   const [confirmState, setConfirmState] = useState<{
@@ -150,6 +153,7 @@ export const InformationScreen: React.FC<InformationScreenProps> = ({
   const [usgModalOpen, setUsgModalOpen] = useState(false);
   const [editingUsgId, setEditingUsgId] = useState<string | null>(null);
   const [usgForm, setUsgForm] = useState({
+    category: 'USG_B1' as NonNullable<UsgScheduleEntry['category']>,
     shiftLabelBn: '',
     shiftLabelEn: '',
     daysBn: '',
@@ -362,14 +366,30 @@ export const InformationScreen: React.FC<InformationScreenProps> = ({
   }, [snapshot.buildings, snapshot.doctors, selectedBuildingFilter, q, deptMap]);
 
   const filteredUsgSchedules = useMemo(() => {
-    if (!q) return usgSchedules;
     return usgSchedules.filter((usg) => {
+      if (usgCategoryFilter !== 'ALL' && usg.category !== usgCategoryFilter) {
+        return false;
+      }
+      if (!q) return true;
       const hay = [
         'usg',
         'ultrasound',
         'ultrasonography',
         'আল্ট্রাসাউন্ড',
         'সনোলজি',
+        'sonology',
+        'radiology',
+        'রেডিওলজি',
+        'echo',
+        'echocardiogram',
+        'ইকো',
+        'x-ray',
+        'xray',
+        'ct',
+        'mri',
+        'শুক্রবার',
+        'friday',
+        usg.category || '',
         usg.shiftLabelBn,
         usg.shiftLabelEn,
         usg.daysBn,
@@ -386,7 +406,7 @@ export const InformationScreen: React.FC<InformationScreenProps> = ({
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [usgSchedules, q]);
+  }, [usgSchedules, usgCategoryFilter, q]);
 
   const filteredTestPrices = useMemo(() => {
     if (!q) return testPrices;
@@ -796,6 +816,7 @@ export const InformationScreen: React.FC<InformationScreenProps> = ({
   const openAddUsg = () => {
     setEditingUsgId(null);
     setUsgForm({
+      category: 'USG_B1',
       shiftLabelBn: '',
       shiftLabelEn: '',
       daysBn: '',
@@ -814,6 +835,7 @@ export const InformationScreen: React.FC<InformationScreenProps> = ({
   const openEditUsg = (u: UsgScheduleEntry) => {
     setEditingUsgId(u.id);
     setUsgForm({
+      category: u.category || 'USG_B1',
       shiftLabelBn: u.shiftLabelBn,
       shiftLabelEn: u.shiftLabelEn,
       daysBn: u.daysBn,
@@ -834,6 +856,7 @@ export const InformationScreen: React.FC<InformationScreenProps> = ({
     if (!currentUser || !isAdmin) return;
     const item: UsgScheduleEntry = {
       id: editingUsgId || `usg-${Date.now()}`,
+      category: usgForm.category,
       shiftLabelBn: usgForm.shiftLabelBn.trim() || usgForm.shiftLabelEn.trim(),
       shiftLabelEn: usgForm.shiftLabelEn.trim() || usgForm.shiftLabelBn.trim(),
       daysBn: usgForm.daysBn.trim() || usgForm.daysEn.trim() || '—',
@@ -856,12 +879,12 @@ export const InformationScreen: React.FC<InformationScreenProps> = ({
       editingUsgId ? 'UPDATE' : 'CREATE',
       'USG_SCHEDULE',
       item.id,
-      `USG সময়সূচি আপডেট: ${item.shiftLabelBn}`,
-      `Updated USG schedule: ${item.shiftLabelEn}`
+      `USG / Echo রোস্টার আপডেট: ${item.shiftLabelBn}`,
+      `Updated USG/Echo schedule: ${item.shiftLabelEn}`
     );
     onSnapshotChange(next);
     setUsgModalOpen(false);
-    showToast(lang === 'bn' ? 'USG সময়সূচি সংরক্ষিত হয়েছে' : 'USG schedule saved');
+    showToast(lang === 'bn' ? 'USG / Echo রোস্টার সংরক্ষিত হয়েছে' : 'USG/Echo schedule saved');
   };
 
   const requestDeleteUsg = (item: UsgScheduleEntry) => {
@@ -945,8 +968,8 @@ export const InformationScreen: React.FC<InformationScreenProps> = ({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={
                 lang === 'bn'
-                  ? 'জরুরি নম্বর, ভবন IP, ICU / HDU / NICU / কেবিন, টেস্টের নিয়ম, USG ডাক্তার বা রুম খুঁজুন...'
-                  : 'Search emergency, building IP, ICU/HDU/NICU/Cabin, test rules, USG doctor or room...'
+                  ? 'জরুরি নম্বর, ভবন IP, ICU / কেবিন, টেস্টের নিয়ম, USG / Echo / X-Ray ডাক্তার খুঁজুন...'
+                  : 'Search emergency, building IP, ICU/Cabin, test rules, USG / Echo / X-Ray doctor...'
               }
               className="w-full min-h-[44px] pl-10 pr-9 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0B2545] dark:focus:ring-teal-500"
             />
@@ -1609,27 +1632,53 @@ export const InformationScreen: React.FC<InformationScreenProps> = ({
       {/* TAB 3: USG Schedule, Diagnostic Test Prep Rules, Test Prices & Consultation Fees */}
       {activeTab === 'PRICES' && (
         <div className="space-y-6">
-          {/* USG Timing & Doctor Schedule */}
+          {/* USG, Radiology (X-Ray/CT/MRI) & Echo Roster */}
           <section className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <h2 className="text-base sm:text-lg font-bold text-[#0B2545] dark:text-white flex items-center gap-2">
                 <Activity className="w-5 h-5 text-teal-700 dark:text-teal-400" />
                 <span>
                   {lang === 'bn'
-                    ? 'আল্ট্রাসাউন্ড (USG) সময়সূচি ও দায়িত্বপ্রাপ্ত ডাক্তার'
-                    : 'Ultrasonography (USG) Timing & Doctor Schedule'}
+                    ? 'USG, X-Ray/CT/MRI ও Echo রোস্টার ও সময়সূচি'
+                    : 'USG, Radiology (X-Ray/CT/MRI) & Echo Roster'}
                 </span>
               </h2>
               {isAdmin && (
                 <button
                   type="button"
                   onClick={openAddUsg}
-                  className="min-h-[40px] px-3.5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
+                  className="min-h-[40px] px-3.5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 self-start sm:self-auto"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>{lang === 'bn' ? 'USG সময় যোগ' : 'Add USG Slot'}</span>
+                  <span>{lang === 'bn' ? 'রোস্টার যোগ' : 'Add Roster Entry'}</span>
                 </button>
               )}
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { id: 'ALL', bn: 'সব রোস্টার', en: 'All Roster' },
+                  { id: 'USG_B1', bn: 'ভবন ১ · USG', en: 'Bhaban 1 · USG' },
+                  { id: 'USG_B2', bn: 'ভবন ২ · USG', en: 'Bhaban 2 · USG' },
+                  { id: 'RADIOLOGY_B3', bn: 'ভবন ৩ · X-Ray/CT/MRI', en: 'Bhaban 3 · X-Ray/CT/MRI' },
+                  { id: 'ECHO', bn: 'Echo কার্ডিওগ্রাম', en: 'Echo Cardiogram' },
+                  { id: 'FRIDAY', bn: 'শুক্রবার বিশেষ নোটিশ', en: 'Friday Special Notice' },
+                ] as const
+              ).map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setUsgCategoryFilter(cat.id)}
+                  className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                    usgCategoryFilter === cat.id
+                      ? 'bg-[#0B2545] text-white dark:bg-teal-600'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  {lang === 'bn' ? cat.bn : cat.en}
+                </button>
+              ))}
             </div>
 
             {filteredUsgSchedules.length === 0 ? (
@@ -1637,66 +1686,100 @@ export const InformationScreen: React.FC<InformationScreenProps> = ({
                 {t(lang, 'noResultsTitle')}
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {filteredUsgSchedules.map((usg) => (
-                  <article
-                    key={usg.id}
-                    className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-3"
-                  >
-                    <div className="space-y-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="text-xs font-semibold text-teal-700 dark:text-teal-400">
-                            {lang === 'bn' ? usg.daysBn : usg.daysEn}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredUsgSchedules.map((usg) => {
+                  const isFridayNotice = usg.category === 'FRIDAY';
+                  const isClosedNotice =
+                    usg.notesEn.toLowerCase().includes('closed until further notice') ||
+                    usg.notesBn.includes('বন্ধ');
+                  return (
+                    <article
+                      key={usg.id}
+                      className={`rounded-xl p-5 flex flex-col justify-between gap-3 border ${
+                        isClosedNotice
+                          ? 'bg-red-50/75 dark:bg-red-950/25 border-red-300 dark:border-red-800'
+                          : isFridayNotice
+                          ? 'bg-amber-50/70 dark:bg-amber-950/25 border-amber-300 dark:border-amber-800'
+                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
+                      }`}
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div
+                              className={`text-xs font-semibold ${
+                                isClosedNotice
+                                  ? 'text-red-700 dark:text-red-400'
+                                  : isFridayNotice
+                                  ? 'text-amber-800 dark:text-amber-300'
+                                  : 'text-teal-700 dark:text-teal-400'
+                              }`}
+                            >
+                              {lang === 'bn' ? usg.daysBn : usg.daysEn}
+                            </div>
+                            <h3
+                              className={`text-base font-bold mt-0.5 ${
+                                isClosedNotice
+                                  ? 'text-red-900 dark:text-red-200'
+                                  : 'text-[#0B2545] dark:text-white'
+                              }`}
+                            >
+                              {lang === 'bn' ? usg.doctorNameBn : usg.doctorNameEn}
+                            </h3>
+                            <div className="text-xs font-medium text-slate-600 dark:text-slate-300 mt-0.5">
+                              {lang === 'bn' ? usg.shiftLabelBn : usg.shiftLabelEn}
+                            </div>
                           </div>
-                          <h3 className="text-base font-bold text-[#0B2545] dark:text-white mt-0.5">
-                            {lang === 'bn' ? usg.shiftLabelBn : usg.shiftLabelEn}
-                          </h3>
+
+                          {isAdmin && (
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => openEditUsg(usg)}
+                                className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => requestDeleteUsg(usg)}
+                                className="p-1.5 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          )}
                         </div>
 
-                        {isAdmin && (
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => openEditUsg(usg)}
-                              className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => requestDeleteUsg(usg)}
-                              className="p-1.5 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
+                        <div
+                          className={`text-sm font-bold font-mono-tabular ${
+                            isClosedNotice
+                              ? 'text-red-800 dark:text-red-300'
+                              : 'text-[#0B2545] dark:text-teal-300'
+                          }`}
+                        >
+                          {usg.timeWindow}
+                        </div>
+
+                        {(usg.notesBn || usg.notesEn) && (
+                          <p
+                            className={`text-xs leading-relaxed ${
+                              isClosedNotice
+                                ? 'text-red-700 dark:text-red-300 font-semibold'
+                                : 'text-slate-600 dark:text-slate-400'
+                            }`}
+                          >
+                            {lang === 'bn' ? usg.notesBn : usg.notesEn}
+                          </p>
                         )}
                       </div>
 
-                      <div className="text-sm font-bold font-mono-tabular text-[#0B2545] dark:text-teal-300">
-                        {usg.timeWindow}
+                      <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+                        {lang === 'bn' ? usg.locationBn : usg.locationEn}
                       </div>
-
-                      <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                        {lang === 'bn' ? 'ডাক্তার:' : 'Doctor:'}{' '}
-                        <span className="font-normal">
-                          {lang === 'bn' ? usg.doctorNameBn : usg.doctorNameEn}
-                        </span>
-                      </div>
-
-                      {(usg.notesBn || usg.notesEn) && (
-                        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                          {lang === 'bn' ? usg.notesBn : usg.notesEn}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
-                      {lang === 'bn' ? usg.locationBn : usg.locationEn}
-                    </div>
-                  </article>
-                ))}
+                    </article>
+                  );
+                })}
               </div>
             )}
           </section>
@@ -2431,6 +2514,27 @@ export const InformationScreen: React.FC<InformationScreenProps> = ({
               </button>
             </div>
             <form onSubmit={handleSaveUsg} className="space-y-3 text-sm">
+              <div>
+                <label className="block text-xs font-semibold mb-1">
+                  {lang === 'bn' ? 'ভবন / রোস্টার বিভাগ' : 'Roster Section'}
+                </label>
+                <select
+                  value={usgForm.category}
+                  onChange={(e) =>
+                    setUsgForm({
+                      ...usgForm,
+                      category: e.target.value as NonNullable<UsgScheduleEntry['category']>,
+                    })
+                  }
+                  className="w-full min-h-[42px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                >
+                  <option value="USG_B1">{lang === 'bn' ? 'ভবন ১ · USG' : 'Bhaban 1 · USG'}</option>
+                  <option value="USG_B2">{lang === 'bn' ? 'ভবন ২ · USG' : 'Bhaban 2 · USG'}</option>
+                  <option value="RADIOLOGY_B3">{lang === 'bn' ? 'ভবন ৩ · X-Ray/CT/MRI' : 'Bhaban 3 · X-Ray/CT/MRI'}</option>
+                  <option value="ECHO">{lang === 'bn' ? 'Echo কার্ডিওগ্রাম' : 'Echo Cardiogram'}</option>
+                  <option value="FRIDAY">{lang === 'bn' ? 'শুক্রবার বিশেষ নোটিশ' : 'Friday Special Notice'}</option>
+                </select>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold mb-1">শিফট শিরোনাম (বাংলা)</label>

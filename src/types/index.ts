@@ -204,6 +204,7 @@ export interface HospitalUnitInfo {
 
 export interface UsgScheduleEntry {
   id: string;
+  category?: 'USG_B1' | 'USG_B2' | 'RADIOLOGY_B3' | 'ECHO' | 'FRIDAY';
   shiftLabelBn: string;
   shiftLabelEn: string;
   daysBn: string;

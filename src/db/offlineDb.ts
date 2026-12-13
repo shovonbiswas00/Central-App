@@ -25,7 +25,7 @@ import { verifyPassword } from '../utils/crypto';
 
 const DB_NAME = 'DCIMCH_Offline_DB';
 const DB_VERSION = 1;
-const CURRENT_DATA_VERSION = 9;
+const CURRENT_DATA_VERSION = 10;
 const STORE_KEY = 'snapshot_v1';
 const OBJECT_STORE = 'directory_state';
 const AUTO_BACKUP_KEY = 'dcimch_auto_backup_v1';
@@ -398,6 +398,18 @@ export async function initializeOfflineDatabase(): Promise<DatabaseSnapshot> {
         ? seed.hospitalTestPrices
         : existingTests;
 
+    const existingUsg = existing.usgSchedules || [];
+    const oldSeedUsgIds = new Set(['usg-morning', 'usg-evening', 'usg-friday-emergency']);
+    const customUsg = existingUsg.filter(
+      (u) => !oldSeedUsgIds.has(u.id) && !u.id.startsWith('usg-roster-')
+    );
+    const mergedUsgSchedules =
+      prevVersion < 10
+        ? [...(seed.usgSchedules || []), ...customUsg]
+        : existingUsg.length > 0
+        ? existingUsg
+        : seed.usgSchedules;
+
     const migrated: DatabaseSnapshot = {
       ...existing,
       version: CURRENT_DATA_VERSION,
@@ -420,10 +432,7 @@ export async function initializeOfflineDatabase(): Promise<DatabaseSnapshot> {
         existing.hospitalUnits && existing.hospitalUnits.length > 0
           ? existing.hospitalUnits
           : seed.hospitalUnits,
-      usgSchedules:
-        existing.usgSchedules && existing.usgSchedules.length > 0
-          ? existing.usgSchedules
-          : seed.usgSchedules,
+      usgSchedules: mergedUsgSchedules,
     };
     await writeSnapshotToIDB(migrated);
     return migrated;
